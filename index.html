@@ -407,26 +407,10 @@
     .rank-chart-status { margin: 8px 0 0; color: var(--muted); font: 500 9px/1.3 var(--sans); text-align: center; }
     .stats-view { position: fixed; z-index: 70; inset: 0; display: none; overflow: auto; background: var(--sheet); }
     .stats-view[aria-hidden="false"] { display: block; }
-    .stats-inner { min-width: 100%; padding: 82px 36px 32px; }
     .stats-header { position: sticky; top: 0; z-index: 3; display: flex; align-items: end; justify-content: space-between; gap: 20px; padding: 12px 0 16px; border-bottom: 1px solid var(--rule); background: var(--sheet); }
     .stats-title { margin: 0; color: var(--cobalt); font: 600 clamp(28px,4vw,52px)/1 var(--sans); letter-spacing: -.03em; }
     .stats-subtitle, .stats-status { margin: 8px 0 0; color: var(--muted); font: 500 10px/1.4 var(--sans); letter-spacing: .08em; }
     .stats-close { position: absolute; top: 22px; right: 0; padding: 7px 10px; border: 1px solid var(--rule); background: transparent; color: var(--ink); cursor: pointer; }
-    .stats-table-wrap { max-height: calc(100svh - 210px); margin-top: 16px; overflow: auto; border: 1px solid var(--rule); border-radius: 8px; }
-    .stats-table { width: 100%; min-width: 1120px; border-collapse: separate; border-spacing: 0; color: var(--ink); font: 500 11px/1.2 var(--sans); }
-    .stats-table th, .stats-table td { min-width: 66px; padding: 9px 8px; border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule); text-align: center; white-space: nowrap; }
-    .stats-table th { position: sticky; top: 0; z-index: 2; background: #161B22; color: var(--muted); font: 600 9px/1.2 var(--sans); }
-    .stats-table th:first-child, .stats-table td:first-child { position: sticky; left: 0; z-index: 1; min-width: 170px; text-align: left; background: var(--sheet); }
-    .stats-table th:first-child { z-index: 4; background: #161B22; }
-    .stats-table tbody tr:hover td { background: rgba(255,255,255,.035); }
-    .stats-table tbody tr:hover td:first-child { background: #202630; }
-    .stats-table .overall { color: var(--ink); font-weight: 700; }
-    .stats-table .good { color: #3fb950; }
-    .stats-table .bad { color: var(--cobalt); }
-    .stats-table .no-data { color: var(--muted); opacity: .6; }
-    .stats-hero { padding: 0; border: 0; background: transparent; color: inherit; font: 600 12px/1.2 var(--sans); text-align: left; cursor: pointer; }
-    .stats-hero:hover { color: var(--cobalt); }
-    .stats-hero small { display: block; margin-top: 3px; color: var(--muted); font: 400 9px/1.2 var(--sans); }
     .detail-line { overflow: hidden; }
     .detail-line > span { display: block; transform: translateY(0); }
     .detail-subtitle {
@@ -507,7 +491,7 @@
       transition: height .45s var(--ease);
     }
     .build-tab.active { background: rgba(232,64,13,.12); }
-    .arrow, .burger, .watch, .detail-close, .build-tab, .rank-filter, .rank-bar, .stats-close, .stats-hero {
+    .arrow, .burger, .watch, .detail-close, .build-tab, .rank-filter, .rank-bar, .stats-close {
       transition: scale .38s cubic-bezier(.34,1.56,.64,1), color .2s ease, border-color .2s ease, background-color .2s ease;
     }
     .arrow:hover, .burger:hover { scale: 1.1; }
@@ -556,12 +540,9 @@
       .rank-panel { order: 2; width: 100%; padding: 10px; }
       .builds-panel { order: 3; width: 100%; padding: 10px; }
       .poster { order: 4; }
-      .stats-inner { padding: 72px 14px 18px; }
       .stats-header { align-items: start; padding-right: 0; }
       .stats-close { top: 12px; }
       .stats-title { font-size: 28px; }
-      .stats-table-wrap { max-height: calc(100svh - 170px); }
-      .stats-table th, .stats-table td { padding: 8px 6px; }
       .ability-cards { gap: 4px; }
       .ability-icon { width: 44px; height: 44px; }
       .ability-name { font-size: 9px; }
@@ -840,13 +821,6 @@
     .view-search::placeholder { color: var(--muted); font-size: 10px; letter-spacing: .1em; text-transform: uppercase; }
     .view-search::-webkit-search-cancel-button { display: none; }
     .stats-close { position: static; top: auto; right: auto; }
-    .stats-legend { margin: 12px 0 0; max-width: 120ch; color: var(--muted); font: 500 10.5px/1.6 var(--sans); letter-spacing: .03em; }
-    .stats-legend b { color: var(--ink); font-weight: 600; }
-    .stats-table th button { display: inline-flex; align-items: center; gap: 4px; padding: 2px 0; border: 0; background: transparent; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; }
-    .stats-table th button:hover { color: var(--ink); }
-    .stats-table th[aria-sort="ascending"] button, .stats-table th[aria-sort="descending"] button { color: var(--ink); }
-    .stats-table th .sort-ind { color: var(--cobalt); font-size: 8px; line-height: 1; }
-    .stats-empty { padding: 24px 12px; color: var(--muted); font: 500 11px/1.5 var(--sans); letter-spacing: .08em; text-align: center; text-transform: uppercase; }
     .stats-status .link-btn { margin-left: 8px; font-size: 10px; color: var(--ink); }
 
     .items-view { position: fixed; z-index: 68; inset: 0; display: none; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; background: var(--sheet); }
@@ -910,7 +884,6 @@
     body.compact .abilities-panel, body.compact .builds-panel, body.compact .rank-panel { padding: 10px; }
     body.compact .ability-icon { width: 46px; height: 46px; }
     body.compact .build-stage { margin-top: 8px; }
-    body.compact .stats-table th, body.compact .stats-table td { padding: 6px 7px; }
     body.compact .items-grid { grid-template-columns: repeat(auto-fill, minmax(236px, 1fr)); gap: 8px; }
     body.compact { --tape-h: min(40vh, 28vw); }
 
@@ -929,7 +902,7 @@
       .brand .brand-name { font-size: 11px; }
       .brand-line { width: 18px; }
       .brand .archive-name, .nav-link[data-nav="heroes"] { display: none; }
-      .nav-link[data-nav="stats"], .nav-link[data-nav="items"] { display: inline-flex; align-items: center; min-height: 36px; padding: 0 2px; }
+      .nav-link[data-nav="items"] { display: inline-flex; align-items: center; min-height: 36px; padding: 0 2px; }
       .nav { gap: 10px; }
       .nav-fav { width: 34px; height: 34px; }
       .burger { width: 22px; } .burger i { width: 22px; }
@@ -948,12 +921,10 @@
       .hero-card-stats { gap: 2px 8px; font-size: 9px; }
       .hero-card .card-fav { top: 6px; right: 6px; width: 34px; height: 34px; }
       .history-chip { min-height: 38px; }
-      .stats-inner { padding: 68px 12px 24px; }
       .stats-header { flex-direction: column; align-items: stretch; gap: 10px; }
       .stats-close { top: auto; }
       .view-head-actions { width: 100%; }
       .view-search { flex: 1 1 auto; width: auto; min-width: 0; }
-      .stats-legend { font-size: 10px; }
       .items-inner { padding: 68px 12px 28px; }
       .items-grid { grid-template-columns: minmax(0, 1fr); }
       .compare-inner { padding: 68px 12px 32px; }
@@ -1001,15 +972,6 @@
     .search-empty { animation: fadeUp .3s var(--ease) backwards; }
 
     /* stats */
-    .stats-table th:first-child, .stats-table td:first-child { min-width: 188px; }
-    #stats-head tr { animation: fadeUp .38s var(--ease) backwards; }
-    #stats-body tr { animation: itemIn .44s var(--ease) backwards; animation-delay: calc(min(var(--i, 0), 14) * 24ms); }
-    .stats-hero { display: inline-flex; align-items: center; gap: 9px; }
-    .stats-hero-text { min-width: 0; display: block; }
-    .stats-hero-icon { flex: none; width: 26px; height: 26px; border: 1px solid var(--rule); border-radius: 6px; object-fit: cover; object-position: top center; background: #0f141b; transition: transform .3s var(--ease), border-color .2s ease; animation: iconPop .5s cubic-bezier(.34,1.56,.64,1) backwards; animation-delay: calc(min(var(--i, 0), 14) * 24ms + 90ms); }
-    .stats-hero:hover .stats-hero-icon { transform: scale(1.1); border-color: var(--cobalt); }
-    .stats-legend { animation: fadeUp .45s var(--ease) backwards; animation-delay: 60ms; }
-    .stats-table-wrap { animation: fadeUp .5s var(--ease) backwards; animation-delay: 90ms; }
 
     /* items: grouped by category */
     .items-groups { margin-top: 18px; }
@@ -1115,20 +1077,6 @@
     .detail-nav-btn:active { scale: .9; }
     .detail-pos { min-width: 56px; text-align: center; color: var(--muted); font: 600 11px/1 var(--sans); letter-spacing: .1em; font-variant-numeric: tabular-nums; }
 
-    .meta-highlights { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
-    .meta-card { min-width: 0; padding: 12px 14px; border: 1px solid var(--rule); border-radius: 12px; background: rgba(22,27,34,.78); animation: fadeUp .45s var(--ease) backwards; animation-delay: 70ms; }
-    .meta-card h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; color: var(--muted); font: 600 10px/1.2 var(--sans); letter-spacing: .14em; text-transform: uppercase; }
-    .meta-card h3::before { content: ""; width: 3px; height: 11px; background: var(--cobalt); }
-    .meta-card h3 small { margin-left: auto; color: var(--muted); font: 500 9px/1 var(--sans); letter-spacing: .06em; opacity: .8; }
-    .meta-row { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 36px; padding: 3px 6px; border: 0; border-radius: 8px; background: transparent; color: var(--ink); text-align: left; cursor: pointer; transition: background-color .2s ease, transform .3s var(--ease); animation: fadeUp .4s var(--ease) backwards; animation-delay: calc(var(--i, 0) * 55ms + 120ms); }
-    .meta-row:hover { background: rgba(255,255,255,.05); }
-    .meta-row:active { transform: scale(.985); }
-    .meta-rank { flex: none; width: 16px; color: var(--muted); font: 700 11px/1 var(--sans); font-variant-numeric: tabular-nums; }
-    .meta-row:first-of-type .meta-rank { color: #ffb020; }
-    .meta-row img { flex: none; width: 26px; height: 26px; border: 1px solid var(--rule); border-radius: 6px; object-fit: cover; object-position: top center; background: #0f141b; }
-    .meta-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 12px/1.1 var(--sans); letter-spacing: .04em; text-transform: uppercase; }
-    .meta-sub { flex: none; margin-left: auto; font: 600 11px/1 var(--sans); font-variant-numeric: tabular-nums; }
-    .meta-sub.good { color: #3fb950; } .meta-sub.bad { color: #ff7a52; } .meta-sub.accent { color: #ffb020; }
 
     @media (max-width: 767px) {
       .daily-chip { width: 38px; padding: 0; justify-content: center; }
@@ -1139,8 +1087,6 @@
       .catalog-progress-bar { flex: 1 1 auto; width: auto; max-width: 160px; }
       .detail-inner { padding-top: 102px; }
       .detail-nav { top: 56px; }
-      .meta-highlights { grid-template-columns: minmax(0, 1fr); }
-      .meta-row img { width: 24px; height: 24px; }
     }
   </style>
 </head>
@@ -1152,7 +1098,6 @@
     </a>
     <nav class="nav lbl" aria-label="Основная навигация">
       <a class="nav-link" href="#heroes" data-nav="heroes">ГЕРОИ</a>
-      <a class="nav-link" href="#stats" data-nav="stats">СТАТИСТИКА</a>
       <a class="nav-link" href="#items" data-nav="items">ПРЕДМЕТЫ</a>
       <button class="fav-btn nav-fav" id="fav-current" type="button" aria-pressed="false" aria-label="Добавить героя в избранное"></button>
       <button class="burger" aria-label="Открыть билд выбранного героя"><i></i><i></i></button>
@@ -1326,31 +1271,6 @@
       <div class="poster" id="model-frame" aria-label="3D-модель выбранного героя"></div>
     </div>
   </section>
-  <section class="stats-view" id="stats-view" aria-hidden="true" aria-label="Статистика всех героев">
-    <div class="stats-inner">
-      <header class="stats-header">
-        <div>
-          <h1 class="stats-title">СТАТИСТИКА ГЕРОЕВ</h1>
-          <p class="stats-subtitle">РЕЙТИНГОВЫЕ МАТЧИ · С НАЧАЛА ТЕКУЩЕГО ПАТЧА</p>
-          <p class="stats-status" id="stats-status">ЗАГРУЗКА СТАТИСТИКИ…</p>
-        </div>
-        <div class="view-head-actions">
-          <label class="sr-only" for="stats-search">Поиск героя в таблице статистики</label>
-          <input id="stats-search" class="view-search" type="search" placeholder="Поиск героя…" autocomplete="off" spellcheck="false">
-          <button class="stats-close lbl" type="button">ЗАКРЫТЬ / ESC</button>
-        </div>
-      </header>
-      <p class="stats-legend"><b>WR</b> — доля побед героя в рейтинговых матчах с начала текущего патча. <b>PICK</b> — как часто выбирают героя: его матчи относительно всех матчей, где в каждой игре участвуют 12 героев. <b>МАТЧИ</b> — число рейтинговых матчей с героем. Столбцы с названиями рангов — винрейт только на этом ранге. Прочерк «—» означает, что данных нет. Нажмите на название столбца, чтобы отсортировать таблицу.</p>
-      <div id="meta-highlights" class="meta-highlights" aria-label="Сводка патча"></div>
-      <div class="stats-table-wrap" tabindex="0" aria-label="Таблица винрейта героев">
-        <table class="stats-table">
-          <thead><tr id="stats-head"></tr></thead>
-          <tbody id="stats-body"></tbody>
-        </table>
-      </div>
-    </div>
-  </section>
-
   <section class="items-view" id="items-view" aria-hidden="true" aria-label="Каталог предметов">
     <div class="items-inner">
       <header class="stats-header">
@@ -1803,208 +1723,6 @@
         select.replaceChildren(new Option("Все ранги", ""), ...rankData.map(({rk}) => new Option(rk.name, String(rk.tier))));
         select.value = selectedTier==null ? "" : String(selectedTier);
       }
-      let statsOpen = false, statsRows = [], statsRankMaps = [], statsSort = {key:"wr", dir:"desc"}, statsQuery = "", statsLoading = false;
-      const statsColumns = () => [
-        {key:"name", label:"ГЕРОЙ", title:"Имя героя. Сортировка по алфавиту", sortable:true},
-        {key:"wr", label:"WR", title:"Общий винрейт: доля побед героя во всех его рейтинговых матчах с начала патча"},
-        {key:"pick", label:"PICK", title:"Пикрейт: как часто выбирают героя относительно всех матчей (в каждой игре 12 героев)"},
-        {key:"matches", label:"МАТЧИ", title:"Число рейтинговых матчей с участием героя с начала патча"},
-        ...statsRankMaps.map(({rk}) => ({key:`rank:${rk.tier}`, label:rk.name, title:`Винрейт героя на ранге ${rk.name}`}))
-      ];
-      const statsValue = (row, key) => {
-        if (key === "name") return row.film.title;
-        if (key === "wr") return row.wr;
-        if (key === "pick") return row.pick;
-        if (key === "matches") return row.matches || null;
-        if (key.startsWith("rank:")) return row.byRank.get(Number(key.slice(5)))?.wr ?? null;
-        return null;
-      };
-      const statsFormat = (row, key) => {
-        const v = statsValue(row, key);
-        if (key === "wr") return v == null ? "—" : `${Math.round(v)}%`;
-        if (key === "pick") return v == null ? "—" : `${v.toFixed(1)}%`;
-        if (key === "matches") return v == null ? "—" : compactNum(v);
-        if (key.startsWith("rank:")) return v == null ? "—" : `${Math.round(v)}%`;
-        return String(v ?? "—");
-      };
-      function renderAllStats(meta) {
-        const head=$("#stats-head"), body=$("#stats-body"), status=$("#stats-status");
-        const ranks=meta.rankData.filter(({rows})=>rows.some(row=>Number(row.matches)>0));
-        statsRankMaps=ranks.map(({rk,rows})=>({rk,byHero:new Map(rows.map(row=>[Number(row.hero_id),row]))}));
-        const totals=new Map();
-        let allPicks=0;
-        for (const {byHero} of statsRankMaps) for (const [id,row] of byHero) {
-          const matches=Number(row.matches)||0;
-          allPicks+=matches;
-          const total=totals.get(id)||{matches:0,wins:0};
-          total.matches+=matches; total.wins+=Number(row.wins)||0;
-          totals.set(id,total);
-        }
-        statsRows = films.map(film => {
-          const total = totals.get(film.gameId) || {matches:0,wins:0};
-          const wr = total.matches ? total.wins/total.matches*100 : null;
-          const pick = total.matches ? total.matches/Math.max(1,allPicks/12)*100 : null;
-          const byRank = new Map();
-          for (const {rk,byHero} of statsRankMaps) {
-            const row = byHero.get(film.gameId);
-            if (row?.matches) byRank.set(rk.tier, {wr:Number(row.wins)/Number(row.matches)*100, matches:Number(row.matches)});
-          }
-          return {film, wr, pick, matches:total.matches, byRank};
-        });
-        drawStats();
-        renderStatsHighlights();
-        const patchInfo = patchLabel(meta);
-        status.textContent = `${films.length} ГЕРОЕВ · ${statsRankMaps.length} РАНГОВ${patchInfo ? ` · ${patchInfo}` : ""} · ИСТОЧНИК: DEADLOCK-API.COM · ЗАГРУЖЕНО ${fmtTime(meta.fetchedAt)}`;
-      }
-      function renderStatsHighlights() {
-        const box = $("#meta-highlights");
-        if (!box) return;
-        box.replaceChildren();
-        const MIN = 2000;
-        const eligible = statsRows.filter(row => row.wr != null && row.matches >= MIN && row.pick != null);
-        if (!eligible.length) return;
-        const byTitle = (a, b) => a.film.title.localeCompare(b.film.title, "ru");
-        const topWr = [...eligible].sort((a, b) => (b.wr - a.wr) || byTitle(a, b)).slice(0, 3);
-        const topPick = [...eligible].sort((a, b) => (b.pick - a.pick) || byTitle(a, b)).slice(0, 3);
-        const build = (title, list, kind) => {
-          const card = document.createElement("section"); card.className = "meta-card"; card.setAttribute("aria-label", title);
-          const h = document.createElement("h3"); h.textContent = title;
-          const note = document.createElement("small"); note.textContent = `≥ ${MIN.toLocaleString("ru-RU")} матчей`; h.append(note);
-          card.append(h);
-          list.forEach((row, i) => {
-            const { film } = row;
-            const btn = document.createElement("button"); btn.type = "button"; btn.className = "meta-row"; btn.style.setProperty("--i", i);
-            const rank = document.createElement("span"); rank.className = "meta-rank"; rank.textContent = String(i + 1);
-            btn.append(rank);
-            const iconSrc = heroMeta?.heroInfo.get(film.gameId)?.icon || directory?.get(film.gameId)?.icon || "";
-            if (iconSrc) { const img = document.createElement("img"); img.src = iconSrc; img.alt = ""; img.loading = "lazy"; img.addEventListener("error", () => img.remove(), { once: true }); btn.append(img); }
-            const name = document.createElement("span"); name.className = "meta-name"; name.textContent = film.title;
-            const sub = document.createElement("span"); sub.className = "meta-sub " + (kind === "wr" ? (row.wr > 50 ? "good" : row.wr < 50 ? "bad" : "") : "accent");
-            sub.textContent = kind === "wr" ? `${Math.round(row.wr)}% WR` : `${row.pick.toFixed(1)}% PICK`;
-            btn.append(name, sub);
-            const valueText = kind === "wr" ? `винрейт ${Math.round(row.wr)}%` : `пикрейт ${row.pick.toFixed(1)}%`;
-            btn.title = `${film.title}: ${valueText} · ${row.matches.toLocaleString("ru-RU")} матчей`;
-            btn.setAttribute("aria-label", `${film.title}: ${valueText}. Открыть профиль`);
-            btn.addEventListener("click", () => openHeroProfile(film));
-            card.append(btn);
-          });
-          return card;
-        };
-        box.append(build("Лучший винрейт", topWr, "wr"), build("Чаще всего выбирают", topPick, "pick"));
-      }
-      function drawStats() {
-        const head=$("#stats-head"), body=$("#stats-body"), status=$("#stats-status");
-        if (!statsRows.length) return;
-        const cols = statsColumns();
-        head.replaceChildren(); body.replaceChildren();
-        const query = statsQuery.trim().toLowerCase();
-        for (const col of cols) {
-          const th=document.createElement("th"); th.scope="col";
-          const active = statsSort.key === col.key;
-          if (active) th.setAttribute("aria-sort", statsSort.dir === "asc" ? "ascending" : "descending");
-          const btn=document.createElement("button"); btn.type="button";
-          btn.append(col.label);
-          if (active) { const ind=document.createElement("span"); ind.className="sort-ind"; ind.textContent = statsSort.dir === "asc" ? "▲" : "▼"; ind.setAttribute("aria-hidden","true"); btn.append(ind); }
-          btn.title = `${col.title||col.label}. Нажмите для сортировки`;
-          btn.setAttribute("aria-label", `${col.label}. ${col.title||""} Сортировка: ${active ? (statsSort.dir==="asc"?"по возрастанию":"по убыванию") : "нажмите, чтобы отсортировать"}`);
-          btn.addEventListener("click", () => {
-            if (statsSort.key === col.key) statsSort = {key:col.key, dir: col.key==="name" ? (statsSort.dir==="asc"?"desc":"asc") : (statsSort.dir==="desc"?"asc":"desc")};
-            else statsSort = {key:col.key, dir: col.key==="name" ? "asc" : "desc"};
-            drawStats();
-          });
-          th.append(btn); head.append(th);
-        }
-        const filtered = statsRows.filter(row => {
-          if (!query) return true;
-          const film = row.film;
-          return [film.title, film.nameRu||"", film.id, String(film.gameId)].join(" ").toLowerCase().includes(query);
-        });
-        const dir = statsSort.dir === "asc" ? 1 : -1;
-        filtered.sort((a,b) => {
-          const av = statsValue(a, statsSort.key), bv = statsValue(b, statsSort.key);
-          if (av == null && bv == null) return a.film.title.localeCompare(b.film.title,"ru");
-          if (av == null) return 1;
-          if (bv == null) return -1;
-          if (typeof av === "string") return dir * av.localeCompare(bv, "ru");
-          const diff = (av - bv) * dir;
-          return diff || a.film.title.localeCompare(b.film.title, "ru");
-        });
-        if (!filtered.length) {
-          const tr=document.createElement("tr"), td=document.createElement("td"); td.colSpan = cols.length; td.className="stats-empty";
-          td.textContent = `Ничего не найдено по запросу «${statsQuery.trim()}»`;
-          tr.append(td); body.append(tr);
-          return;
-        }
-        let rowIndex = 0;
-        for (const row of filtered) {
-          const {film, matches} = row;
-          const tr=document.createElement("tr"), nameCell=document.createElement("td");
-          tr.style.setProperty("--i", rowIndex++);
-          const hero=document.createElement("button"); hero.type="button"; hero.className="stats-hero";
-          const info = heroMeta?.heroInfo.get(film.gameId);
-          const iconSrc = info?.icon || directory?.get(film.gameId)?.icon || "";
-          if (iconSrc) {
-            const img = document.createElement("img"); img.className = "stats-hero-icon"; img.alt = ""; img.loading = "lazy"; img.decoding = "async"; img.src = iconSrc;
-            img.addEventListener("error", () => img.remove(), { once: true });
-            hero.append(img);
-          }
-          const heroText = document.createElement("span"); heroText.className = "stats-hero-text";
-          const heroName = document.createElement("span"); heroName.textContent = film.title; heroText.append(heroName);
-          const localized=info?.name;
-          if (localized && localized!==film.title) { const small=document.createElement("small"); small.textContent=localized; heroText.append(small); }
-          hero.append(heroText);
-          hero.title = `Открыть профиль: ${film.title}`;
-          hero.addEventListener("click",()=>openHeroProfile(film));
-          nameCell.append(hero); tr.append(nameCell);
-          const wr = row.wr;
-          const overall=document.createElement("td"); overall.className=`overall ${wr==null?"no-data":wr>50?"good":wr<50?"bad":""}`;
-          overall.textContent=wr==null?"—":`${Math.round(wr)}%`;
-          const stat=heroMeta?.stats.get(film.gameId);
-          overall.title = matches ? `${(stat?.wins||0).toLocaleString("ru-RU")} побед · ${matches.toLocaleString("ru-RU")} матчей` : "Нет матчей";
-          const pickCell=document.createElement("td"); pickCell.className=row.pick==null?"no-data":"overall";
-          pickCell.textContent=row.pick==null?"—":`${row.pick.toFixed(1)}%`;
-          pickCell.title = "Пикрейт: доля матчей героя среди всех матчей";
-          const matchesCell=document.createElement("td"); matchesCell.className=matches?"overall":"no-data";
-          matchesCell.textContent=matches?compactNum(matches):"—";
-          matchesCell.title = matches ? `${matches.toLocaleString("ru-RU")} матчей` : "Нет матчей";
-          tr.append(overall,pickCell,matchesCell);
-          for (const {rk,byHero} of statsRankMaps) {
-            const rankRow=byHero.get(film.gameId), cell=document.createElement("td");
-            if (!rankRow?.matches) { cell.className="no-data"; cell.textContent="—"; cell.title = `${rk.name}: нет данных`; }
-            else {
-              const rate=Number(rankRow.wins)/Number(rankRow.matches)*100, rounded=Math.round(rate);
-              cell.className=rounded>50?"good":rounded<50?"bad":"";
-              cell.textContent=`${rounded}%`;
-              cell.title=`${rk.name}: ${rounded}% · ${compactNum(Number(rankRow.matches))} матчей`;
-            }
-            tr.append(cell);
-          }
-          body.append(tr);
-        }
-      }
-      async function loadStatistics() {
-        const status=$("#stats-status"), head=$("#stats-head"), body=$("#stats-body");
-        statsLoading = true; statsRows = [];
-        const highlights = $("#meta-highlights"); if (highlights) highlights.replaceChildren();
-        status.textContent="ЗАГРУЗКА СТАТИСТИКИ…"; head.replaceChildren(); body.replaceChildren();
-        try {
-          const meta=await loadHeroMeta();
-          statsLoading = false;
-          if (!statsOpen) return;
-          applyHeroMeta(meta);
-          renderAllStats(meta);
-          // refresh visible dependent UI
-          const index=mod(Math.round(s),count);
-          if (!detailOpen) { setCaption(films[index],1,true); scheduleFrame(); }
-          if (mode === "catalog") renderCatalog();
-        } catch {
-          statsLoading = false;
-          if (!statsOpen) return;
-          status.replaceChildren(document.createTextNode("НЕ УДАЛОСЬ ЗАГРУЗИТЬ СТАТИСТИКУ. "));
-          const retry=document.createElement("button"); retry.type="button"; retry.className="link-btn"; retry.textContent="ПОВТОРИТЬ";
-          retry.addEventListener("click",loadStatistics); status.append(retry);
-        }
-      }
       function cancelViewExit(view) {
         if (!view) return;
         if (view.__exitTimer) { clearTimeout(view.__exitTimer); view.__exitTimer = 0; }
@@ -2021,20 +1739,6 @@
           view.classList.remove("is-leaving");
           if (done) done();
         }, 290);
-      }
-      function openStatistics() {
-        if (statsOpen) return;
-        cancelViewExit(statsView);
-        statsOpen=true;
-        if (!detailOpen) document.title = `Статистика героев — ${BASE_TITLE}`;
-        statsView.setAttribute("aria-hidden","false");
-        loadStatistics();
-      }
-      function closeStatistics() {
-        if (!statsOpen) return;
-        statsOpen=false;
-        if (!detailOpen && !itemsOpen && !compareOpen) document.title = BASE_TITLE;
-        playViewExit(statsView, () => { if (!statsOpen) statsView.setAttribute("aria-hidden","true"); });
       }
       let abilityState = null;
       function showAbilityDetail(id) {
@@ -2224,7 +1928,7 @@
       const captions = [$(".capline.title"), $(".capline.subtitle"), $(".capline.rule"), $(".capline.year")];
       const catalogView = $("#catalog"), catalogGrid = $("#catalog-grid"), catalogMeta = $("#catalog-meta"), catalogEmpty = $("#catalog-empty");
       const ambient = $("#ambient");
-      const statsView = $("#stats-view"), itemsView = $("#items-view"), compareView = $("#compare-view");
+      const itemsView = $("#items-view"), compareView = $("#compare-view");
       const searchInput = $("#hero-search"), searchClear = $("#search-clear"), searchResults = $("#search-results"), searchWrap = $("#search-wrap");
       const favCurrentBtn = $("#fav-current");
       const modeButtons = $$(".mode-btn");
@@ -2852,7 +2556,7 @@
         selectedBuildId = null;
         buildSelectByHash = null;
         pendingBuildId = null;
-        if (!statsOpen && !itemsOpen && !compareOpen) document.title = BASE_TITLE;
+        if (!itemsOpen && !compareOpen) document.title = BASE_TITLE;
         resetCopyFeedback();
         if (lastOverlayFocus && document.contains(lastOverlayFocus)) {
           try { lastOverlayFocus.focus({preventScroll:true}); } catch {}
@@ -3687,7 +3391,7 @@
       function closeItems() {
         if (!itemsOpen) return;
         itemsOpen = false;
-        if (!detailOpen && !statsOpen && !compareOpen) document.title = BASE_TITLE;
+        if (!detailOpen && !compareOpen) document.title = BASE_TITLE;
         playViewExit(itemsView, () => { if (!itemsOpen) itemsView.setAttribute("aria-hidden", "true"); });
       }
       async function loadItems() {
@@ -3748,7 +3452,7 @@
       function closeCompare() {
         if (!compareOpen) return;
         compareOpen = false;
-        if (!detailOpen && !statsOpen && !itemsOpen) document.title = BASE_TITLE;
+        if (!detailOpen && !itemsOpen) document.title = BASE_TITLE;
         playViewExit(compareView, () => { if (!compareOpen) compareView.setAttribute("aria-hidden", "true"); });
       }
       function renderCompare() {
@@ -3913,8 +3617,7 @@
         if (detailOpen && !detailClosing) {
           const film = filmById(detail.dataset.hero);
           if (film) hash = heroHash(film, selectedBuildId);
-        } else if (statsOpen) hash = "#stats";
-        else if (itemsOpen) hash = "#items";
+        } else if (itemsOpen) hash = "#items";
         else if (compareOpen) hash = `#compare=${compareA},${compareB}`;
         else if (mode === "catalog") hash = "#catalog";
         try {
@@ -3928,13 +3631,11 @@
       }
       function closeAllOverlays() {
         if (detailOpen) closeDetail();
-        if (statsOpen) closeStatistics();
         if (itemsOpen) closeItems();
         if (compareOpen) closeCompare();
       }
       function openHeroProfile(film, buildId = null, fromHash = false) {
         if (!film) return;
-        if (statsOpen) closeStatistics();
         if (itemsOpen) closeItems();
         if (compareOpen) closeCompare();
         if (mode !== "showcase") setMode("showcase", { silent: true, keepScroll: true });
@@ -3959,7 +3660,6 @@
             const film = filmByGameId(params.get("hero"));
             if (film) {
               const build = params.get("build");
-              if (statsOpen) closeStatistics();
               if (itemsOpen) closeItems();
               if (compareOpen) closeCompare();
               if (detailOpen && !detailClosing && detail.dataset.hero === film.id) { applyBuildFromHash(build); return; }
@@ -3968,10 +3668,9 @@
               return;
             }
           }
-          if (hash === "stats") { if (detailOpen) closeDetail(); closeItems(); closeCompare(); if (mode === "catalog") setMode("showcase", { silent: true }); openStatistics(); return; }
-          if (hash === "items") { if (detailOpen) closeDetail(); closeStatistics(); closeCompare(); if (mode === "catalog") setMode("showcase", { silent: true }); openItems(); return; }
+          if (hash === "items") { if (detailOpen) closeDetail(); closeCompare(); if (mode === "catalog") setMode("showcase", { silent: true }); openItems(); return; }
           if (hash.startsWith("compare")) {
-            if (detailOpen) closeDetail(); closeStatistics(); closeItems();
+            if (detailOpen) closeDetail(); closeItems();
             if (mode === "catalog") setMode("showcase", { silent: true });
             const [a, b] = (params.get("compare") || "").split(",");
             const fa = filmByGameId(a) || filmByGameId(b), fb = filmByGameId(b);
@@ -3996,7 +3695,7 @@
       /* ---------- bindings ---------- */
       function goHome() {
         if (detailOpen) { closeDetail(); return; }
-        closeStatistics(); closeItems(); closeCompare();
+        closeItems(); closeCompare();
         T = Math.round(T) - mod(Math.round(T), count);
         if (mode !== "showcase") setMode("showcase", { silent: true });
         s = T; sVel = 0; bgLag = s; scheduleFrame();
@@ -4006,18 +3705,10 @@
       $(".next").addEventListener("click",()=>goStep(1));
       $(".brand").addEventListener("click",e=>{ e.preventDefault(); goHome(); });
       $(".nav-link[data-nav='heroes']").addEventListener("click",e=>{ e.preventDefault(); goHome(); });
-      $(".nav-link[data-nav='stats']").addEventListener("click",e=>{
-        e.preventDefault();
-        if (detailOpen) closeDetail();
-        closeItems(); closeCompare();
-        if (mode === "catalog") setMode("showcase", { silent: true });
-        openStatistics(); syncHash();
-        $(".stats-close").focus({preventScroll:true});
-      });
       $(".nav-link[data-nav='items']").addEventListener("click",e=>{
         e.preventDefault();
         if (detailOpen) closeDetail();
-        closeStatistics(); closeCompare();
+        closeCompare();
         if (mode === "catalog") setMode("showcase", { silent: true });
         openItems(); syncHash();
         $(".items-close").focus({preventScroll:true});
@@ -4055,7 +3746,6 @@
         syncHash();
         $(".compare-close").focus({preventScroll:true});
       });
-      $(".stats-close").addEventListener("click", () => { closeStatistics(); syncHash(); });
       $(".items-close").addEventListener("click", () => { closeItems(); syncHash(); });
       $(".compare-close").addEventListener("click", () => { closeCompare(); syncHash(); });
       $("#compare-swap").addEventListener("click", () => { [compareA, compareB] = [compareB, compareA]; renderCompare(); syncHash(); });
@@ -4065,12 +3755,6 @@
         renderCompare(); syncHash();
       });
       $("#compare-b").addEventListener("change", e => { compareB = e.target.value; renderCompare(); syncHash(); });
-      $("#stats-search").addEventListener("input", e => { statsQuery = e.target.value; drawStats(); });
-      $("#stats-search").addEventListener("keydown", e => {
-        if (e.key !== "Escape") return;
-        e.stopPropagation();
-        if (e.target.value) { e.target.value = ""; statsQuery = ""; drawStats(); } else e.target.blur();
-      });
       $("#items-search").addEventListener("input", e => { itemsQuery = e.target.value; renderItems(); });
       $("#items-search").addEventListener("keydown", e => {
         if (e.key !== "Escape") return;
@@ -4190,7 +3874,7 @@
       });
       window.addEventListener("wheel",e=>{
         lastInputAt=performance.now();
-        if (detailOpen || mode !== "showcase" || statsOpen || itemsOpen || compareOpen) return;
+        if (detailOpen || mode !== "showcase" || itemsOpen || compareOpen) return;
         const raw=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;
         const delta=clamp(raw,-150,150);
         T+=delta/(ws+gap)*.5;
@@ -4208,7 +3892,6 @@
         if (e.key==="Escape") {
           if (compareOpen) { closeCompare(); syncHash(); return; }
           if (itemsOpen) { closeItems(); syncHash(); return; }
-          if (statsOpen) { closeStatistics(); syncHash(); return; }
           if (detailOpen) { if (!detailClosing) closeDetail(); return; }
           if (!searchResults.hidden) { searchResults.hidden = true; searchInput.setAttribute("aria-expanded","false"); return; }
           if (mode === "catalog") { setMode("showcase"); return; }
@@ -4224,7 +3907,7 @@
           }
           return;
         }
-        if (statsOpen || itemsOpen || compareOpen) return;
+        if (itemsOpen || compareOpen) return;
         const interactive = e.target && e.target.closest && e.target.closest("button, a, select, input, textarea, [role='tab']");
         if (e.key==="ArrowLeft" || e.key==="ArrowRight") {
           if (mode !== "showcase") return;
