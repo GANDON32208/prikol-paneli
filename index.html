@@ -3,7 +3,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0D1117">
-  <link rel="icon" href="data:,">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230D1117'/%3E%3Ccircle cx='32' cy='32' r='21' fill='none' stroke='%23E8400D' stroke-width='5'/%3E%3Ccircle cx='32' cy='32' r='8' fill='%23E8400D'/%3E%3C/svg%3E">
+  <meta name="description" content="Deadlock Hero Archive — фанатский архив героев Deadlock: 3D-карусель, каталог, профили с 3D-моделями, способности, билды, винрейт по рангам, предметы и сравнение героев.">
+  <meta property="og:title" content="Deadlock — Hero Archive">
+  <meta property="og:description" content="3D-карусель героев Deadlock, билды, способности, винрейт по рангам и каталог предметов.">
+  <meta property="og:type" content="website">
   <title>Deadlock — Hero Archive</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
@@ -732,10 +736,11 @@
     .search-empty { padding: 14px 10px; color: var(--muted); font: 500 11px/1.4 var(--sans); letter-spacing: .06em; text-align: center; text-transform: uppercase; }
 
     .catalog-view { position: fixed; z-index: 15; inset: 0; display: none; overflow-y: auto; overflow-x: hidden; padding: 138px 36px 100px; overscroll-behavior: contain; background: radial-gradient(ellipse at 50% 0%, #171d25 0, transparent 55%); }
-    #toolbar::before { content: ""; position: fixed; left: 0; right: 0; top: 0; height: 134px; background: linear-gradient(180deg, #10151c 0%, rgba(16,21,28,.97) 70%, rgba(16,21,28,0) 100%); pointer-events: none; opacity: 0; transition: opacity .2s ease; }
+    #toolbar::before { content: ""; position: fixed; left: 0; right: 0; top: 76px; height: 68px; z-index: -1; background: linear-gradient(180deg, #10151c 0%, #10151c 70%, rgba(16,21,28,0) 100%); pointer-events: none; opacity: 0; transition: opacity .2s ease; }
     body.view-catalog #toolbar::before { opacity: 1; }
+    body.view-catalog .topbar { background: #10151c; }
     body.view-catalog .footer::before { content: ""; position: fixed; left: 0; right: 0; bottom: 0; height: 74px; z-index: -1; background: linear-gradient(0deg, #0f141b 32%, rgba(15,20,27,0) 100%); pointer-events: none; }
-    @media (max-width: 767px) { #toolbar::before { height: 118px; } }
+    @media (max-width: 767px) { #toolbar::before { top: 60px; height: 62px; } }
     .catalog-view[aria-hidden="false"] { display: block; }
     .catalog-inner { max-width: 1560px; margin: 0 auto; }
     .catalog-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; padding-bottom: 14px; border-bottom: 1px solid var(--rule); }
@@ -1077,9 +1082,70 @@
     /* overlay exit animation */
     @keyframes viewOut { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(14px) scale(.985); } }
     .stats-view.is-leaving, .items-view.is-leaving, .compare-view.is-leaving { animation: viewOut .28s cubic-bezier(.45,0,.9,.4) forwards; pointer-events: none; }
+
+    /* ================= Return-visit layer: ambient hero glow, daily hero, archive progress, catalog controls, profile nav, meta highlights ================= */
+    @property --hero-hue { syntax: "<number>"; inherits: false; initial-value: 18; }
+    #ambient { position: fixed; inset: 0; z-index: 0; pointer-events: none; --hero-hue: 18; background: radial-gradient(44% 48% at 50% 42%, hsl(var(--hero-hue) 58% 34% / .24), hsl(var(--hero-hue) 52% 26% / .08) 52%, transparent 74%); transition: --hero-hue 1s var(--ease), opacity .55s ease; }
+    body.view-catalog #ambient, body.detail-open #ambient { opacity: 0; }
+
+    .daily-chip { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 7px; flex: none; min-height: 38px; padding: 0 14px; border: 1px solid rgba(255,176,32,.45); border-radius: 999px; background: rgba(255,176,32,.08); color: var(--ink); font: 600 10.5px/1 var(--sans); letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; cursor: pointer; transition: border-color .2s ease, background-color .2s ease, scale .3s cubic-bezier(.34,1.56,.64,1); animation: fadeUp .45s var(--ease) backwards; animation-delay: 90ms; }
+    .daily-chip:hover { border-color: #ffb020; background: rgba(255,176,32,.16); }
+    .daily-chip:active { scale: .95; }
+    .daily-chip .daily-star { color: #ffb020; font: 700 13px/1 var(--sans); animation: iconPop .55s cubic-bezier(.34,1.56,.64,1) backwards; animation-delay: .22s; }
+    .daily-chip .daily-pre { color: var(--muted); }
+    .daily-chip b { color: #ffc45c; font-weight: 700; margin-left: 3px; }
+
+    .catalog-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .view-select { height: 36px; padding: 0 30px 0 12px; border: 1px solid var(--rule); border-radius: 999px; background-color: #0f141b; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238B949E' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 11px center; background-size: 9px 6px; color: var(--ink); font: 600 10.5px/1 var(--sans); letter-spacing: .08em; text-transform: uppercase; cursor: pointer; appearance: none; -webkit-appearance: none; }
+    .view-select:hover { border-color: var(--cobalt); }
+    .catalog-progress { display: inline-flex; align-items: center; gap: 9px; margin-left: auto; min-height: 36px; color: var(--muted); font: 600 10px/1 var(--sans); letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; }
+    .catalog-progress b { color: var(--ink); font-weight: 700; }
+    .catalog-progress-bar { display: block; width: 92px; height: 5px; overflow: hidden; border-radius: 999px; background: rgba(255,255,255,.08); }
+    .catalog-progress-bar i { display: block; width: 0; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #ff8a3d, #ffb020); transition: width .7s cubic-bezier(.22,1,.36,1); }
+    .catalog-progress.is-complete .catalog-progress-label { color: #8fd3ff; }
+    .catalog-progress.is-complete .catalog-progress-bar i { background: linear-gradient(90deg, #3fb950, #8fd3ff); }
+    .hero-card-seen { position: absolute; top: 8px; left: 8px; z-index: 2; display: grid; place-items: center; width: 24px; height: 24px; border: 1px solid rgba(63,185,80,.55); border-radius: 50%; background: rgba(13,17,23,.84); color: #3fb950; font: 700 12px/1 var(--sans); opacity: 0; transform: scale(.5); transition: opacity .3s ease, transform .4s cubic-bezier(.34,1.56,.64,1); pointer-events: none; }
+    .hero-card.is-seen .hero-card-seen { opacity: 1; transform: scale(1); }
+
+    .detail-nav { position: absolute; z-index: 3; top: 24px; left: 50%; display: inline-flex; align-items: center; gap: 8px; transform: translateX(-50%); }
+    .detail-nav-btn { display: grid; place-items: center; width: 38px; height: 32px; padding: 0; border: 1px solid var(--rule); border-radius: 999px; background: transparent; color: var(--ink); cursor: pointer; transition: border-color .2s ease, color .2s ease, background-color .2s ease, scale .3s cubic-bezier(.34,1.56,.64,1); }
+    .detail-nav-btn svg { width: 20px; height: 10px; overflow: visible; }
+    .detail-nav-btn path { fill: none; stroke: currentColor; stroke-width: 1.5; }
+    .detail-nav-btn:hover { border-color: var(--cobalt); color: var(--cobalt); background: rgba(232,64,13,.08); }
+    .detail-nav-btn:active { scale: .9; }
+    .detail-pos { min-width: 56px; text-align: center; color: var(--muted); font: 600 11px/1 var(--sans); letter-spacing: .1em; font-variant-numeric: tabular-nums; }
+
+    .meta-highlights { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+    .meta-card { min-width: 0; padding: 12px 14px; border: 1px solid var(--rule); border-radius: 12px; background: rgba(22,27,34,.78); animation: fadeUp .45s var(--ease) backwards; animation-delay: 70ms; }
+    .meta-card h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; color: var(--muted); font: 600 10px/1.2 var(--sans); letter-spacing: .14em; text-transform: uppercase; }
+    .meta-card h3::before { content: ""; width: 3px; height: 11px; background: var(--cobalt); }
+    .meta-card h3 small { margin-left: auto; color: var(--muted); font: 500 9px/1 var(--sans); letter-spacing: .06em; opacity: .8; }
+    .meta-row { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 36px; padding: 3px 6px; border: 0; border-radius: 8px; background: transparent; color: var(--ink); text-align: left; cursor: pointer; transition: background-color .2s ease, transform .3s var(--ease); animation: fadeUp .4s var(--ease) backwards; animation-delay: calc(var(--i, 0) * 55ms + 120ms); }
+    .meta-row:hover { background: rgba(255,255,255,.05); }
+    .meta-row:active { transform: scale(.985); }
+    .meta-rank { flex: none; width: 16px; color: var(--muted); font: 700 11px/1 var(--sans); font-variant-numeric: tabular-nums; }
+    .meta-row:first-of-type .meta-rank { color: #ffb020; }
+    .meta-row img { flex: none; width: 26px; height: 26px; border: 1px solid var(--rule); border-radius: 6px; object-fit: cover; object-position: top center; background: #0f141b; }
+    .meta-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 12px/1.1 var(--sans); letter-spacing: .04em; text-transform: uppercase; }
+    .meta-sub { flex: none; margin-left: auto; font: 600 11px/1 var(--sans); font-variant-numeric: tabular-nums; }
+    .meta-sub.good { color: #3fb950; } .meta-sub.bad { color: #ff7a52; } .meta-sub.accent { color: #ffb020; }
+
+    @media (max-width: 767px) {
+      .daily-chip { width: 38px; padding: 0; justify-content: center; }
+      .daily-chip .daily-label { display: none; }
+      .daily-chip .daily-star { animation: none; }
+      .catalog-controls { gap: 6px; }
+      .catalog-progress { flex-basis: 100%; margin-left: 0; justify-content: space-between; }
+      .catalog-progress-bar { flex: 1 1 auto; width: auto; max-width: 160px; }
+      .detail-inner { padding-top: 102px; }
+      .detail-nav { top: 56px; }
+      .meta-highlights { grid-template-columns: minmax(0, 1fr); }
+      .meta-row img { width: 24px; height: 24px; }
+    }
   </style>
 </head>
 <body>
+  <div id="ambient" aria-hidden="true"></div>
   <header class="topbar">
     <a class="brand lbl" href="#heroes" aria-label="Deadlock Hero Archive — на главную">
       <span class="brand-name">DEADLOCK</span><i class="brand-line"></i><span class="archive-name">HERO BUILDS</span>
@@ -1114,6 +1180,7 @@
       <button id="search-clear" class="search-clear" type="button" aria-label="Очистить поиск" hidden>×</button>
       <div id="search-results" class="search-results" role="listbox" aria-label="Результаты поиска" hidden></div>
     </div>
+    <button id="daily-hero" class="daily-chip lbl" type="button" title="Герой дня — открыть профиль"><span class="daily-star" aria-hidden="true">★</span><span class="daily-label"><span class="daily-pre">Герой дня:</span> <b id="daily-hero-name">…</b></span></button>
   </div>
 
   <section id="catalog" class="catalog-view" aria-hidden="true" aria-label="Каталог героев">
@@ -1125,9 +1192,23 @@
         </div>
         <div class="catalog-actions">
           <button id="catalog-fav" class="chip-btn lbl" type="button" aria-pressed="false">★ Избранное <span class="count" id="catalog-fav-count">0</span></button>
+          <button id="catalog-random" class="chip-btn lbl" type="button">Случайный герой</button>
           <button id="catalog-compare" class="chip-btn lbl" type="button">Сравнить героев</button>
         </div>
       </header>
+      <div class="catalog-controls">
+        <select id="catalog-role" class="view-select" aria-label="Фильтр героев по роли"><option value="all">Все роли</option></select>
+        <select id="catalog-sort" class="view-select" aria-label="Сортировка героев">
+          <option value="name">По имени</option>
+          <option value="wr">По винрейту</option>
+          <option value="pick">По пикрейту</option>
+          <option value="matches">По матчам</option>
+        </select>
+        <span class="catalog-progress" id="catalog-progress" role="progressbar" aria-label="Изучено героев" aria-valuemin="0" aria-valuemax="44" aria-valuenow="0" title="Сколько героев вы уже открывали">
+          <span class="catalog-progress-label lbl">Изучено <b id="seen-count">0</b> / 44</span>
+          <span class="catalog-progress-bar" aria-hidden="true"><i id="seen-fill"></i></span>
+        </span>
+      </div>
       <div id="history-block" class="history-block" hidden>
         <div class="history-head">
           <span class="section-label lbl">ВЫ НЕДАВНО СМОТРЕЛИ</span>
@@ -1182,6 +1263,15 @@
     <div class="detail-inner">
       <button class="detail-close lbl">CLOSE / ESC</button>
       <div class="detail-brand lbl">DEADLOCK <span>——</span> HERO BUILDS</div>
+      <div class="detail-nav" role="group" aria-label="Переключение героев">
+        <button id="detail-prev" class="detail-nav-btn" type="button" aria-label="Предыдущий герой" title="Предыдущий герой (←)">
+          <svg viewBox="0 0 24 12" aria-hidden="true"><path d="M6 1 1 6l5 5M1 6h23"></path></svg>
+        </button>
+        <span id="detail-pos" class="detail-pos lbl" aria-live="polite">1 / 44</span>
+        <button id="detail-next" class="detail-nav-btn" type="button" aria-label="Следующий герой" title="Следующий герой (→)">
+          <svg viewBox="0 0 24 12" aria-hidden="true"><path d="m18 1 5 5-5 5m5-5H1"></path></svg>
+        </button>
+      </div>
       <div class="detail-copy">
         <div class="detail-line"><span class="detail-subtitle"></span></div>
         <div class="detail-line"><span class="detail-title"></span></div>
@@ -1251,6 +1341,7 @@
         </div>
       </header>
       <p class="stats-legend"><b>WR</b> — доля побед героя в рейтинговых матчах с начала текущего патча. <b>PICK</b> — как часто выбирают героя: его матчи относительно всех матчей, где в каждой игре участвуют 12 героев. <b>МАТЧИ</b> — число рейтинговых матчей с героем. Столбцы с названиями рангов — винрейт только на этом ранге. Прочерк «—» означает, что данных нет. Нажмите на название столбца, чтобы отсортировать таблицу.</p>
+      <div id="meta-highlights" class="meta-highlights" aria-label="Сводка патча"></div>
       <div class="stats-table-wrap" tabindex="0" aria-label="Таблица винрейта героев">
         <table class="stats-table">
           <thead><tr id="stats-head"></tr></thead>
@@ -1345,7 +1436,8 @@
       let heroMetaPromise, heroMeta = null, selectedTier = null;
 
       /* ---------- safe storage / small helpers ---------- */
-      const STORE_KEYS = {favorites:"deadlock-favorites-v1", history:"deadlock-history-v1", ui:"deadlock-ui-v1"};
+      const STORE_KEYS = {favorites:"deadlock-favorites-v1", history:"deadlock-history-v1", seen:"deadlock-seen-v1", ui:"deadlock-ui-v1"};
+      const BASE_TITLE = "Deadlock — Hero Archive";
       let storageOk = true;
       const store = {
         get(key, fallback) {
@@ -1760,8 +1852,45 @@
           return {film, wr, pick, matches:total.matches, byRank};
         });
         drawStats();
+        renderStatsHighlights();
         const patchInfo = patchLabel(meta);
         status.textContent = `${films.length} ГЕРОЕВ · ${statsRankMaps.length} РАНГОВ${patchInfo ? ` · ${patchInfo}` : ""} · ИСТОЧНИК: DEADLOCK-API.COM · ЗАГРУЖЕНО ${fmtTime(meta.fetchedAt)}`;
+      }
+      function renderStatsHighlights() {
+        const box = $("#meta-highlights");
+        if (!box) return;
+        box.replaceChildren();
+        const MIN = 2000;
+        const eligible = statsRows.filter(row => row.wr != null && row.matches >= MIN && row.pick != null);
+        if (!eligible.length) return;
+        const byTitle = (a, b) => a.film.title.localeCompare(b.film.title, "ru");
+        const topWr = [...eligible].sort((a, b) => (b.wr - a.wr) || byTitle(a, b)).slice(0, 3);
+        const topPick = [...eligible].sort((a, b) => (b.pick - a.pick) || byTitle(a, b)).slice(0, 3);
+        const build = (title, list, kind) => {
+          const card = document.createElement("section"); card.className = "meta-card"; card.setAttribute("aria-label", title);
+          const h = document.createElement("h3"); h.textContent = title;
+          const note = document.createElement("small"); note.textContent = `≥ ${MIN.toLocaleString("ru-RU")} матчей`; h.append(note);
+          card.append(h);
+          list.forEach((row, i) => {
+            const { film } = row;
+            const btn = document.createElement("button"); btn.type = "button"; btn.className = "meta-row"; btn.style.setProperty("--i", i);
+            const rank = document.createElement("span"); rank.className = "meta-rank"; rank.textContent = String(i + 1);
+            btn.append(rank);
+            const iconSrc = heroMeta?.heroInfo.get(film.gameId)?.icon || directory?.get(film.gameId)?.icon || "";
+            if (iconSrc) { const img = document.createElement("img"); img.src = iconSrc; img.alt = ""; img.loading = "lazy"; img.addEventListener("error", () => img.remove(), { once: true }); btn.append(img); }
+            const name = document.createElement("span"); name.className = "meta-name"; name.textContent = film.title;
+            const sub = document.createElement("span"); sub.className = "meta-sub " + (kind === "wr" ? (row.wr > 50 ? "good" : row.wr < 50 ? "bad" : "") : "accent");
+            sub.textContent = kind === "wr" ? `${Math.round(row.wr)}% WR` : `${row.pick.toFixed(1)}% PICK`;
+            btn.append(name, sub);
+            const valueText = kind === "wr" ? `винрейт ${Math.round(row.wr)}%` : `пикрейт ${row.pick.toFixed(1)}%`;
+            btn.title = `${film.title}: ${valueText} · ${row.matches.toLocaleString("ru-RU")} матчей`;
+            btn.setAttribute("aria-label", `${film.title}: ${valueText}. Открыть профиль`);
+            btn.addEventListener("click", () => openHeroProfile(film));
+            card.append(btn);
+          });
+          return card;
+        };
+        box.append(build("Лучший винрейт", topWr, "wr"), build("Чаще всего выбирают", topPick, "pick"));
       }
       function drawStats() {
         const head=$("#stats-head"), body=$("#stats-body"), status=$("#stats-status");
@@ -1856,6 +1985,7 @@
       async function loadStatistics() {
         const status=$("#stats-status"), head=$("#stats-head"), body=$("#stats-body");
         statsLoading = true; statsRows = [];
+        const highlights = $("#meta-highlights"); if (highlights) highlights.replaceChildren();
         status.textContent="ЗАГРУЗКА СТАТИСТИКИ…"; head.replaceChildren(); body.replaceChildren();
         try {
           const meta=await loadHeroMeta();
@@ -1896,12 +2026,14 @@
         if (statsOpen) return;
         cancelViewExit(statsView);
         statsOpen=true;
+        if (!detailOpen) document.title = `Статистика героев — ${BASE_TITLE}`;
         statsView.setAttribute("aria-hidden","false");
         loadStatistics();
       }
       function closeStatistics() {
         if (!statsOpen) return;
         statsOpen=false;
+        if (!detailOpen && !itemsOpen && !compareOpen) document.title = BASE_TITLE;
         playViewExit(statsView, () => { if (!statsOpen) statsView.setAttribute("aria-hidden","true"); });
       }
       let abilityState = null;
@@ -2091,6 +2223,7 @@
       const timelineShown = timeline.offsetParent !== null;
       const captions = [$(".capline.title"), $(".capline.subtitle"), $(".capline.rule"), $(".capline.year")];
       const catalogView = $("#catalog"), catalogGrid = $("#catalog-grid"), catalogMeta = $("#catalog-meta"), catalogEmpty = $("#catalog-empty");
+      const ambient = $("#ambient");
       const statsView = $("#stats-view"), itemsView = $("#items-view"), compareView = $("#compare-view");
       const searchInput = $("#hero-search"), searchClear = $("#search-clear"), searchResults = $("#search-results"), searchWrap = $("#search-wrap");
       const favCurrentBtn = $("#fav-current");
@@ -2110,6 +2243,13 @@
       let directory = null, directoryPromise = null;
       const favorites = new Set((Array.isArray(store.get(STORE_KEYS.favorites, [])) ? store.get(STORE_KEYS.favorites, []) : []).filter(id => typeof id === "string"));
       let history = (Array.isArray(store.get(STORE_KEYS.history, [])) ? store.get(STORE_KEYS.history, []) : []).filter(id => typeof id === "string").slice(0, 8);
+      const seen = new Set((Array.isArray(store.get(STORE_KEYS.seen, [])) ? store.get(STORE_KEYS.seen, []) : []).filter(id => films.some(f => f.id === id)));
+      let catalogRole = "all", catalogSort = "name";
+      const dailyHero = (() => {
+        const d = new Date();
+        const seed = d.getFullYear() * 372 + (d.getMonth() + 1) * 31 + d.getDate();
+        return films[((seed * 2654435761) >>> 0) % films.length];
+      })();
       const catalogCards = new Map(), cardFavButtons = new Map(), cardStatsSlots = new Map();
       let searchQuery = "", searchMatches = [], searchActive = -1;
       let itemsOpen = false, itemsCatalog = null, itemsPromise = null, itemsQuery = "", itemsSlot = "all", itemsRenderedFor = "";
@@ -2398,6 +2538,7 @@
           const dir = Math.sign(T-s) || 1;
           active = index;
           setCaption(films[index], dir);
+          if (ambient) ambient.style.setProperty("--hero-hue", String((films[index].gameId * 47) % 360));
           if (Math.abs(T-s) < .6) landCenter(activeTape());
           syncCurrentFav();
         }
@@ -2576,6 +2717,9 @@
       }
       function setDetailFilm(film) {
         detail.dataset.hero = film.id;
+        document.title = `${film.title} — ${BASE_TITLE}`;
+        const position = $("#detail-pos");
+        if (position) position.textContent = `${films.indexOf(film) + 1} / ${count}`;
         $(".detail-subtitle").textContent = "ЗАГРУЗКА ИНФОРМАЦИИ…";
         $(".detail-title").textContent = film.title;
         $(".detail-meta").textContent = "ЗАГРУЗКА СТАТИСТИКИ…";
@@ -2654,6 +2798,7 @@
         selectedBuildId = null;
         lastOverlayFocus = document.activeElement;
         pushHistory(film);
+        markSeen(film);
         setDetailFilm(film);
         detail.style.display = "block";
         detail.setAttribute("aria-hidden","false");
@@ -2707,6 +2852,7 @@
         selectedBuildId = null;
         buildSelectByHash = null;
         pendingBuildId = null;
+        if (!statsOpen && !itemsOpen && !compareOpen) document.title = BASE_TITLE;
         resetCopyFeedback();
         if (lastOverlayFocus && document.contains(lastOverlayFocus)) {
           try { lastOverlayFocus.focus({preventScroll:true}); } catch {}
@@ -2722,6 +2868,45 @@
         scheduleModelFreeze();
         scheduleFrame();
         syncCurrentFav();
+      }
+      function stepDetail(delta) {
+        if (!detailOpen || detailClosing) return;
+        const film = filmById(detail.dataset.hero);
+        if (!film) return;
+        const index = films.indexOf(film);
+        switchDetailHero(films[mod(index + delta, count)]);
+      }
+      function switchDetailHero(film) {
+        if (!film || !detailOpen || detailClosing) return;
+        if (detail.dataset.hero === film.id) return;
+        const index = films.indexOf(film);
+        const current = Math.round(T), currentFilm = mod(current, count);
+        let diff = mod(index - currentFilm, count); if (diff > count / 2) diff -= count;
+        prefetchModel(film);
+        T = current + diff; s = T; sVel = 0; bgLag = s;
+        pendingBuildId = null;
+        selectedBuildId = null;
+        buildSelectByHash = null;
+        pushHistory(film);
+        markSeen(film);
+        setDetailFilm(film);
+        detail.scrollTop = 0;
+        resetCopyFeedback();
+        const lines = $$(".detail-line > span", detail);
+        lines.forEach(line => line.getAnimations().forEach(a => a.cancel()));
+        lines.forEach((line, i) => {
+          const a = line.animate([{ transform: "translateY(110%)" }, { transform: "translateY(0)" }],
+            { duration: motionReduced() ? 1 : 720, delay: motionReduced() ? 0 : 40 + i * 45, easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards" });
+          animations.push(a);
+        });
+        if (!motionReduced()) animations.push($("#model-frame").animate(
+          [{ opacity: 0, transform: "translateY(18px) scale(.97)" }, { opacity: 1, transform: "translateY(0) scale(1)" }],
+          { duration: 600, delay: 30, easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards" }
+        ));
+        setModel(film, motionReduced() ? 0 : 380);
+        $("#model-frame").append(modelSlot);
+        syncHash();
+        syncSeenUI();
       }
       function clickTimeline(event) {
         const rect = timeline.getBoundingClientRect();
@@ -2813,6 +2998,81 @@
         }
       }
 
+      /* ================= Archive progress ("изучено") ================= */
+      function syncSeenUI() {
+        const total = films.length;
+        for (const film of films) {
+          const card = catalogCards.get(film.id);
+          if (!card) continue;
+          const on = seen.has(film.id);
+          card.classList.toggle("is-seen", on);
+          const open = card.querySelector(".hero-card-open");
+          if (open) open.setAttribute("aria-label", `Открыть профиль: ${film.title}${on ? " (изучен)" : ""}`);
+        }
+        const countEl = $("#seen-count"), fill = $("#seen-fill"), box = $("#catalog-progress");
+        if (!countEl || !fill || !box) return;
+        const pct = total ? Math.round(seen.size / total * 100) : 0;
+        countEl.textContent = String(seen.size);
+        box.setAttribute("aria-valuenow", String(seen.size));
+        box.setAttribute("aria-valuemax", String(total));
+        box.classList.toggle("is-complete", seen.size >= total);
+        box.setAttribute("aria-valuetext", `Изучено ${seen.size} из ${total} героев`);
+        box.title = seen.size >= total ? "Архив изучен полностью!" : `Открыто ${seen.size} из ${total} героев — откройте профиль, чтобы отметить`;
+        fill.style.width = `${pct}%`;
+      }
+      function markSeen(film) {
+        if (!film) return;
+        if (!seen.has(film.id)) {
+          seen.add(film.id);
+          store.set(STORE_KEYS.seen, [...seen]);
+        }
+        syncSeenUI();
+      }
+      function populateCatalogControls() {
+        const roleSel = $("#catalog-role");
+        if (!roleSel) return;
+        const roles = [];
+        for (const film of films) {
+          const role = heroMeta?.heroInfo.get(film.gameId)?.role || (film.role !== "ГЕРОЙ" ? film.role : "");
+          if (role && !roles.includes(role)) roles.push(role);
+        }
+        const order = ["Боец", "Стрелок", "Маг", "Убийца", "Поддержка"];
+        roles.sort((a, b) => {
+          const ia = order.indexOf(a), ib = order.indexOf(b);
+          return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b, "ru");
+        });
+        roleSel.replaceChildren();
+        const all = document.createElement("option"); all.value = "all"; all.textContent = "Все роли"; roleSel.append(all);
+        for (const role of roles) { const o = document.createElement("option"); o.value = role; o.textContent = role; roleSel.append(o); }
+        if (catalogRole !== "all" && !roles.includes(catalogRole)) catalogRole = "all";
+        roleSel.value = catalogRole;
+      }
+      function catalogOrderedFilms() {
+        const value = film => {
+          if (catalogSort === "wr") return film.win ?? null;
+          if (catalogSort === "pick") return film.pick ?? null;
+          if (catalogSort === "matches") return heroMeta?.stats.get(film.gameId)?.matches ?? null;
+          return null;
+        };
+        return [...films].sort((a, b) => {
+          if (catalogSort === "name") return a.title.localeCompare(b.title, "ru");
+          const av = value(a), bv = value(b);
+          if (av == null && bv == null) return a.title.localeCompare(b.title, "ru");
+          if (av == null) return 1;
+          if (bv == null) return -1;
+          return (bv - av) || a.title.localeCompare(b.title, "ru");
+        });
+      }
+      function orderCatalog() {
+        if (!catalogRendered) return;
+        const desired = catalogOrderedFilms().map(film => catalogCards.get(film.id)).filter(Boolean);
+        const current = [...catalogGrid.children].filter(el => el.classList.contains("hero-card"));
+        if (current.length === desired.length && current.every((el, i) => el === desired[i])) return;
+        const frag = document.createDocumentFragment();
+        for (const card of desired) frag.append(card);
+        catalogGrid.append(frag);
+      }
+
       /* ================= Hero directory (portraits for catalog/search) ================= */
       function loadDirectory() {
         if (directoryPromise) return directoryPromise;
@@ -2838,7 +3098,7 @@
         return directoryPromise;
       }
       function refreshMetaDependents() {
-        if (catalogRendered) { updateCardStats(); filterCatalog(); }
+        if (catalogRendered) { updateCardStats(); populateCatalogControls(); orderCatalog(); syncSeenUI(); filterCatalog(); }
         renderHistory();
         if (mode === "showcase" && searchQuery.trim()) updateSearch();
         else if (!searchResults.hidden) renderSearchResults();
@@ -2860,7 +3120,7 @@
         catalogGrid.replaceChildren();
         catalogCards.clear(); cardFavButtons.clear(); cardStatsSlots.clear();
         const frag = document.createDocumentFragment();
-        films.forEach((film, filmIndex) => {
+        catalogOrderedFilms().forEach((film, filmIndex) => {
           const card = document.createElement("article");
           card.className = "hero-card"; card.dataset.id = film.id;
           card.style.setProperty("--hue", (film.gameId * 47) % 360);
@@ -2893,14 +3153,18 @@
           fav.type = "button"; fav.className = "fav-btn card-fav";
           setStarButton(fav, favorites.has(film.id), film.title);
           fav.addEventListener("click", () => toggleFavorite(film.id));
-          card.append(open, fav);
+          const seenBadge = document.createElement("span");
+          seenBadge.className = "hero-card-seen"; seenBadge.setAttribute("aria-hidden", "true"); seenBadge.textContent = "✓";
+          card.append(open, fav, seenBadge);
           catalogCards.set(film.id, card); cardFavButtons.set(film.id, fav); cardStatsSlots.set(film.id, stats);
           frag.append(card);
         });
         catalogGrid.append(frag);
         updateCardStats();
+        populateCatalogControls();
         filterCatalog();
         renderHistory();
+        syncSeenUI();
       }
       function updateCardStats() {
         for (const f of films) {
@@ -2930,7 +3194,8 @@
         for (const film of films) {
           const card = catalogCards.get(film.id);
           if (!card) continue;
-          const ok = (!favOnly || favorites.has(film.id)) && heroMatches(film, query);
+          const role = heroMeta?.heroInfo.get(film.gameId)?.role || (film.role !== "ГЕРОЙ" ? film.role : "");
+          const ok = (!favOnly || favorites.has(film.id)) && (catalogRole === "all" || role === catalogRole) && heroMatches(film, query);
           card.hidden = !ok;
           if (ok) shown++;
         }
@@ -2942,12 +3207,17 @@
           let reason;
           if (favOnly && !favorites.size) reason = "В избранном пока никого нет. Нажмите на звёздочку на карточке героя, чтобы добавить его сюда.";
           else if (query) reason = `Ничего не найдено по запросу «${searchQuery.trim()}».`;
+          else if (catalogRole !== "all") reason = `В роли «${catalogRole}» нет героев с выбранными фильтрами.`;
           else if (favOnly) reason = "Среди избранных героев нет совпадений с поиском.";
           else reason = "Нет героев для отображения.";
           catalogEmpty.append(document.createTextNode(reason + " "));
-          if (query || favOnly) {
+          if (query || favOnly || catalogRole !== "all") {
             const reset = document.createElement("button"); reset.type = "button"; reset.className = "link-btn"; reset.textContent = "СБРОСИТЬ ФИЛЬТРЫ";
-            reset.addEventListener("click", () => { favOnly = false; searchInput.value = ""; searchQuery = ""; syncFavoriteUI(); updateSearch(); filterCatalog(); });
+            reset.addEventListener("click", () => {
+              favOnly = false; catalogRole = "all"; searchInput.value = ""; searchQuery = "";
+              const roleSel = $("#catalog-role"); if (roleSel) roleSel.value = "all";
+              syncFavoriteUI(); updateSearch(); filterCatalog();
+            });
             catalogEmpty.append(reset);
           }
         }
@@ -2991,7 +3261,7 @@
         if (mode === "catalog") {
           cancelPosterJob();
           viewBuild.classList.remove("visible");
-          if (!catalogRendered) renderCatalog(); else filterCatalog();
+          if (!catalogRendered) renderCatalog(); else { populateCatalogControls(); orderCatalog(); syncSeenUI(); filterCatalog(); }
           loadDirectory().then(() => {
             if (catalogRendered) renderCatalog(); else renderHistory();
           }).catch(() => renderHistory());
@@ -3408,6 +3678,7 @@
         if (itemsOpen) return;
         cancelViewExit(itemsView);
         itemsOpen = true;
+        if (!detailOpen) document.title = `Предметы — ${BASE_TITLE}`;
         lastOverlayFocus = document.activeElement;
         itemsView.scrollTop = 0;
         itemsView.setAttribute("aria-hidden", "false");
@@ -3416,6 +3687,7 @@
       function closeItems() {
         if (!itemsOpen) return;
         itemsOpen = false;
+        if (!detailOpen && !statsOpen && !compareOpen) document.title = BASE_TITLE;
         playViewExit(itemsView, () => { if (!itemsOpen) itemsView.setAttribute("aria-hidden", "true"); });
       }
       async function loadItems() {
@@ -3467,6 +3739,7 @@
         if (compareA === compareB) { const alt = films.find(f => f.id !== compareA); if (alt && !b) compareB = alt.id; }
         cancelViewExit(compareView);
         compareOpen = true;
+        if (!detailOpen) document.title = `Сравнение героев — ${BASE_TITLE}`;
         lastOverlayFocus = document.activeElement;
         compareView.scrollTop = 0;
         compareView.setAttribute("aria-hidden", "false");
@@ -3475,6 +3748,7 @@
       function closeCompare() {
         if (!compareOpen) return;
         compareOpen = false;
+        if (!detailOpen && !statsOpen && !itemsOpen) document.title = BASE_TITLE;
         playViewExit(compareView, () => { if (!compareOpen) compareView.setAttribute("aria-hidden", "true"); });
       }
       function renderCompare() {
@@ -3812,6 +4086,21 @@
         $(".compare-close").focus({preventScroll:true});
       });
       $("#history-clear").addEventListener("click", () => { history = []; store.set(STORE_KEYS.history, history); renderHistory(); });
+      const dailyBtn = $("#daily-hero");
+      if (dailyBtn && dailyHero) {
+        const dailyName = $("#daily-hero-name"); if (dailyName) dailyName.textContent = dailyHero.title;
+        dailyBtn.setAttribute("aria-label", `Герой дня: ${dailyHero.title}. Открыть профиль`);
+        dailyBtn.addEventListener("click", () => { if (dailyHero) openHeroProfile(dailyHero); });
+      }
+      $("#catalog-random").addEventListener("click", () => {
+        const pool = films.filter(f => f.id !== dailyHero?.id);
+        const pick = pool[Math.floor(Math.random() * pool.length)] || films[Math.floor(Math.random() * films.length)];
+        if (pick) openHeroProfile(pick);
+      });
+      $("#catalog-role").addEventListener("change", e => { catalogRole = e.target.value; filterCatalog(); });
+      $("#catalog-sort").addEventListener("change", e => { catalogSort = e.target.value; orderCatalog(); });
+      $("#detail-prev").addEventListener("click", () => stepDetail(-1));
+      $("#detail-next").addEventListener("click", () => stepDetail(1));
       $("#settings-btn").addEventListener("click", () => toggleSettings());
       $("#opt-compact").addEventListener("change", e => { ui.compact = e.target.checked; store.set(STORE_KEYS.ui, ui); applyUi(); });
       $("#opt-motion").addEventListener("change", e => { ui.motion = e.target.checked ? "reduced" : "auto"; store.set(STORE_KEYS.ui, ui); applyUi(); });
@@ -3925,7 +4214,17 @@
           if (mode === "catalog") { setMode("showcase"); return; }
           return;
         }
-        if (detailOpen || statsOpen || itemsOpen || compareOpen) return;
+        if (detailOpen && !detailClosing) {
+          if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+            e.preventDefault();
+            const now = performance.now();
+            if (e.repeat && now - lastKeyAt < 180) return;
+            lastKeyAt = now;
+            stepDetail(e.key === "ArrowLeft" ? -1 : 1);
+          }
+          return;
+        }
+        if (statsOpen || itemsOpen || compareOpen) return;
         const interactive = e.target && e.target.closest && e.target.closest("button, a, select, input, textarea, [role='tab']");
         if (e.key==="ArrowLeft" || e.key==="ArrowRight") {
           if (mode !== "showcase") return;
@@ -3953,9 +4252,12 @@
       /* ---------- init ---------- */
       $("#opt-compact").checked = !!ui.compact;
       $("#opt-motion").checked = prefReduced;
+      if (ambient) ambient.style.setProperty("--hero-hue", String((films[0].gameId * 47) % 360));
       setStarButton(favCurrentBtn, favorites.has(films[0].id), films[0].title);
       renderHistory();
       syncFavoriteUI();
+      syncSeenUI();
+      populateCatalogControls();
       setGeometry();
       applyHash();
       positionModeThumb(false);
