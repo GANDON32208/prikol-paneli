@@ -1057,6 +1057,26 @@
     .items-holiday-mark { display: inline-flex; margin-left: 2px; color: #8fd3ff; animation: iconPop .55s cubic-bezier(.34,1.56,.64,1) backwards; animation-delay: .12s; }
     .items-holiday-mark svg { width: 15px; height: 15px; }
     .items-section.is-holiday .item-card:hover { border-color: rgba(143,211,255,.55); }
+
+    /* items menu: segmented bar with sliding thumb (Apple-style) */
+    .items-filters { position: relative; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px; margin-top: 16px; padding: 3px; max-width: 100%; border: 1px solid var(--rule); border-radius: 24px; background: rgba(13,17,23,.8); isolation: isolate; }
+    .items-filter-thumb { position: absolute; z-index: 0; top: 0; left: 0; width: 0; height: 0; border-radius: 999px; background: var(--cobalt); box-shadow: 0 8px 20px -8px rgba(232,64,13,.85), inset 0 1px 0 rgba(255,255,255,.18); transform: translate(0, 0); transition: transform .58s cubic-bezier(.3,1.28,.34,1), width .45s cubic-bezier(.3,1.28,.34,1), height .35s ease, background .35s ease; pointer-events: none; opacity: 0; }
+    .items-filter-thumb.ready { opacity: 1; }
+    .items-filter-thumb.is-holiday { background: linear-gradient(120deg, #4f8fd8, #8f7bf0 55%, #b98bf5); box-shadow: 0 8px 20px -8px rgba(143,123,240,.85), inset 0 1px 0 rgba(255,255,255,.22); }
+    .items-filter-thumb.moving { animation: thumbStretch .58s cubic-bezier(.3,1.28,.34,1); }
+    .items-filters .chip-btn { position: relative; z-index: 1; min-height: 34px; padding: 0 13px; border-color: transparent; background: transparent; color: var(--muted); transition: color .35s ease, scale .3s cubic-bezier(.34,1.56,.64,1); }
+    .items-filters .chip-btn:hover { border-color: transparent; color: var(--ink); }
+    .items-filters .chip-btn:active { scale: .94; }
+    .items-filters .chip-btn[aria-pressed="true"], .items-filters .chip-btn[aria-pressed="true"]:hover { border-color: transparent; background: transparent; color: #fff; }
+    .items-filters .chip-btn .count { color: var(--muted); }
+    .items-filters .chip-btn[aria-pressed="true"] .count { color: rgba(255,255,255,.92); }
+    .items-filters .chip-btn.chip-holiday[aria-pressed="true"] { border-color: transparent; background: transparent; }
+    .items-filters .chip-btn.chip-holiday[aria-pressed="true"] svg { color: #fff; }
+    .items-filters .chip-btn.chip-holiday:not([aria-pressed="true"]) svg { color: #8fd3ff; }
+
+    /* overlay exit animation */
+    @keyframes viewOut { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(14px) scale(.985); } }
+    .stats-view.is-leaving, .items-view.is-leaving, .compare-view.is-leaving { animation: viewOut .28s cubic-bezier(.45,0,.9,.4) forwards; pointer-events: none; }
   </style>
 </head>
 <body>
@@ -1254,8 +1274,8 @@
           <button class="items-close lbl" type="button">ЗАКРЫТЬ / ESC</button>
         </div>
       </header>
-      <div class="items-filters" id="items-filters" role="group" aria-label="Категория предметов"></div>
-      <p class="items-note">Показаны предметы магазина. Характеристики взяты из описания предмета в API и показаны только при наличии значения; подписи локализованы. Данные: deadlock-api.com.</p>
+      <div class="items-filters" id="items-filters" role="group" aria-label="Категория предметов"><span class="items-filter-thumb" aria-hidden="true"></span></div>
+      <p class="items-note">Показаны предметы магазина. Характеристики взяты из описания предмета в API и показаны только при наличии значения; подписи локализованы. Описания новогодних предметов — из строк локализации игры (deadlock.wiki), так как deadlock-api пока не отдаёт их. Данные: deadlock-api.com.</p>
       <div id="items-grid" class="items-groups" aria-busy="false"></div>
       <p id="items-empty" class="catalog-empty" hidden></p>
     </div>
@@ -1855,16 +1875,34 @@
           retry.addEventListener("click",loadStatistics); status.append(retry);
         }
       }
+      function cancelViewExit(view) {
+        if (!view) return;
+        if (view.__exitTimer) { clearTimeout(view.__exitTimer); view.__exitTimer = 0; }
+        view.classList.remove("is-leaving");
+      }
+      function playViewExit(view, done) {
+        if (!view || view.getAttribute("aria-hidden") === "true") { if (done) done(); return; }
+        cancelViewExit(view);
+        if (motionReduced()) { if (done) done(); return; }
+        void view.offsetWidth;
+        view.classList.add("is-leaving");
+        view.__exitTimer = setTimeout(() => {
+          view.__exitTimer = 0;
+          view.classList.remove("is-leaving");
+          if (done) done();
+        }, 290);
+      }
       function openStatistics() {
         if (statsOpen) return;
+        cancelViewExit(statsView);
         statsOpen=true;
-        $("#stats-view").setAttribute("aria-hidden","false");
+        statsView.setAttribute("aria-hidden","false");
         loadStatistics();
       }
       function closeStatistics() {
         if (!statsOpen) return;
         statsOpen=false;
-        $("#stats-view").setAttribute("aria-hidden","true");
+        playViewExit(statsView, () => { if (!statsOpen) statsView.setAttribute("aria-hidden","true"); });
       }
       let abilityState = null;
       function showAbilityDetail(id) {
@@ -2299,6 +2337,7 @@
           XS[i] = XS[i-1] + 2/(1+Math.pow(u/U,1.6));
         }
         positionModeThumb(false);
+        positionItemsThumb(false);
         scheduleFrame();
       }
       function arcB(r) {
@@ -3127,6 +3166,79 @@
         }
         return [...new Set(out)].slice(0, 10);
       }
+      // Описания новогодних предметов (deadlock-api пока не отдаёт их в description).
+      // Источник строк: локализация игры, полученная через deadlock.wiki ({{#invoke:Lang|get_string|*_desc}}), перевод на русский.
+      const HOLIDAY_DESCRIPTIONS = {
+        upgrade_hand_warmers: "Руки в тепле не промахиваются. Вы невосприимчивы к замедлению скорострельности, а ваша скорострельность растёт, пока вы ведёте непрерывный огонь.",
+        upgrade_icicle_rounds: "Следующая пуля превращается в сосульку: она пробивает всех врагов на пути, нанося дополнительный спиритический урон и замедляя каждого, кого пронзит.",
+        upgrade_stocking_stuffer: "Убийства набивают дополнительными патронами ваш следующий магазин; убийства и помощь по героям дают ещё больше патронов. Набитые патроны расходуются первыми, наносят повышенный урон от оружия и пропадают при перезарядке.",
+        upgrade_christmas_cracker: "Когда вы и союзник вскоре наносите урон одному и тому же врагу пулями, хлопушка взрывается: она наносит спиритический урон и даёт вам обоим скорострельность и «Бесконечные патроны».",
+        upgrade_sleigh_bell: "Несколько хедшотов подряд по врагу вешают над ним колокольчик. Когда звон стихает, враг «под колоколом»: ваша команда видит его сквозь стены, а колокол наносит спиритический урон за каждый метр, который он проходит.",
+        upgrade_snowblind: "Ваши хедшоты по врагам наносят дополнительный спиритический урон и забивают им глаза снегом: экран белеет, движение и рывки замедляются. Удары в ближнем бою смахивают часть снега. Повторно ослепить героя можно через короткое время.",
+        upgrade_boxing_day: "Тяжёлый удар в ближнем бою выбивает из врага подарок и отбрасывает его. Разбитый подарок оставляет на земле приз: украденные души и постоянный бонус к урону в ближнем бою. Если ваш тяжёлый удар парировали, подарок выбивают из вас.",
+        upgrade_yule_log: "Бросьте полено прямо перед собой. Вы и союзники рядом с ним «согреты»: пока полено горит, вы получаете скорострельность, кражу здоровья пулями и сопротивляемость замедлению.",
+        upgrade_snow_shovel: "Тяжёлый удар в ближнем бою также швыряет конус снега перед вами. Попавшие под снег враги получают часть урона тяжёлого удара и ненадолго замедляются. Прямое попадание тяжёлого удара не получает урона от снега, но снег всё равно замедляет и считается попаданием тяжёлого удара. Снег можно парировать, но от парирования вы не оглушаетесь.",
+        upgrade_naughty_list: "Враги, убившие вас или союзника рядом с вами, попадают в «Список непослушных». По ним вы наносите повышенный урон от оружия, крадёте здоровье пулями и видите их сквозь стены рядом с собой. Когда враг из списка умирает, вы получаете дополнительный души. Пока вы мертвы, таймер списка стоит.",
+        upgrade_new_years_countdown: "Ваши хедшоты запускают над врагом обратный отсчёт. Попадания ваши или союзников по этой цели уменьшают его. Каждый шаг наносит врагу часть его максимального здоровья как спиритический урон и ненадолго замедляет. На нуле взрываются фейерверки: цель оглушается, а все враги рядом получают часть их максимального здоровья как спиритический урон. Если по цели долго не стрелять, отсчёт пропадает.",
+        upgrade_two_turtle_doves: "Заменяет прицеливание и альтернативный огонь. Альт-огонь стреляет медленнее, но наносит больше урона и выпускает двух голубей: они ищут врагов рядом с прицелом и предпочитают не ту цель, в которую вы стреляли. Голуби клюют первого встречного, нанося часть урона от оружия и замедляя его. Каждое использование тратит дополнительный боезапас.",
+        upgrade_nutcracker: "Способность получает «Вложение»: её урон считается от урона оружия, а не от спиритической мощи (каждый 1% урона оружия = 1 спиритической мощи). Каждый враг, задетый способностью, также получает выстрел из вашего оружия — один раз за применение. Этот выстрел всегда запускает эффекты пуль и полностью заполняет накопления.",
+        upgrade_scrooges_ledger: "Пули медленно копят «Долг» на врагах. Когда долг заполнен, имя врага попадает в вашу «Книгу»: его сопротивляемость пулям снижается, а вы получаете долю каждой заработанной им души. Имя остаётся в книге, даже если вы или враг погибли.",
+        upgrade_secret_santa: "Враг с наибольшим нетворсом становится вашим «Тайным Сантой». Выберите предмет 3-го тира, который он должен купить; ему не сообщают, кто даритель. Пока он не купит подарок, вы наносите ему повышенный урон от оружия, а он не может покупать другие предметы. Когда подарок придёт, он заменит этот предмет, а враг получит случайный предмет 3-го тира — бесплатно для вас. До тех пор вы сами не можете покупать выбранный предмет и его улучшения. Один враг может быть Тайным Сантой только у одного игрока.",
+        upgrade_deep_freeze_rounds: "Пули копят «Мороз» на врагах. Когда шкала заполнена, враг «заморожен», а при оттаивании замедляется. По врагам под эффектами холода «Мороз» копится быстрее.",
+        upgrade_popgun: "Выстрелите пробкой в конусе. Попавшие враги получают урон от оружия и отбрасываются. Выстрел себе под ноги подбрасывает вас в воздух, а выстрел в воздухе отталкивает обратно.",
+        upgrade_candy_cane_hook: "Бросьте крюк-трость в направлении прицела. Зацепившись за рельеф или врага, вы притягиваетесь к нему, нанося тяжёлый урон в ближнем бою всем, сквозь кого пролетели. Зацепленный враг обездвижен до конца рывка. Нажмите «Прыжок» во время притяжения, чтобы отпустить трость и сохранить скорость.",
+        upgrade_to_all_a_good_night: "Наполните себя и всех героев рядом, союзников и врагов, «Праздничным настроением»: они получают скорострельность и скорость передвижения, а часть перезарядки каждой их способности возвращается.",
+        upgrade_snow_boots: "Эти уютные ботинки также помогают сопротивляться отбрасыванию, подбрасыванию и притяжению врагов.",
+        upgrade_charity_kettle: "Часть душ, полученных за крипов и «призраков», идёт в котёл. Котёл удваивает ваше пожертвование. Когда благотворительность достигает максимума, сумма уходит союзнику с наименьшим нетворсом, а вы получаете постоянный запас здоровья. Выбрать можно из трёх союзников с наименьшим нетворсом.",
+        upgrade_no_peeking: "Когда предмет перезаряжается, на миникарте подсвечивается случайное укрытие. Дойдите туда и присядьте, чтобы спрятать подарок с 2 единицами каждого постоянного бонуса. Если враги не разобьют его за время жизни, подарок достанется вам. В туннелях подарки прятать нельзя. Наведите на предмет в инвентаре, чтобы снова увидеть укрытие.",
+        upgrade_christmas_morning: "Из разбитых ящиков и статуй чаще выпадает что-то полезное. Когда это происходит, вы лечитесь и ненадолго получаете скорость передвижения.",
+        upgrade_spiked_eggnog: "Выпейте гоголь-моголь: вы получаете сопротивляемость пулям и спиритизму, восстановление и скорость передвижения, но точность оружия падает, а до окончания эффекта вы случайно спотыкаетесь.",
+        upgrade_return_to_sender: "Пока вы делаете тяжёлый удар в ближнем бою или парируете, вражеские пули отражаются обратно в стрелявших. Парирование можно продлить, удерживая кнопку, до предела.",
+        upgrade_warm_mittens: "Удар в ближнем бою по союзнику согревает его: он получает барьер и скорострельность. Тяжёлый удар даёт больше и того и другого и толкает союзника вперёд. Согревание также снимает с него обездвиживание и замедление.",
+        upgrade_static_sweater: "Если враги наносят вам много урона пулями за короткое время, свитер бьёт током стрелявшего: тот получает спиритический урон и разоружается.",
+        upgrade_christmas_miracle: "Когда вы должны погибнуть, случается чудо: смерть ненадолго откладывается, часть максимального здоровья возвращается, а одна случайная способность на перезарядке сбрасывается.",
+        upgrade_christmas_truce: "Объявите перемирие. Ненадолго все герои матча, союзники и враги, не могут наносить и получать урон и становятся неудержимыми. До конца перемирия всё оружие стреляет безобидными снежками.",
+        upgrade_ghost_of_christmas_past: "Вернитесь туда, где были несколько секунд назад, с тем же здоровьем и выносливостью. Негативные эффекты, полученные с того момента, снимаются.",
+        upgrade_long_winters_nap: "Усните и получайте меньше урона, пока отдыхаете. Проснувшись, вы восстанавливаете часть максимального здоровья и полностью — выносливость. Если рядом при пробуждении был враг, перезарядки остальных способностей сокращаются. Нажмите предмет ещё раз во сне, чтобы поспать подольше: сон длится дольше, а лечение будет сильнее (один раз за сон).",
+        upgrade_ugly_sweater: "Продемонстрируйте худший свитер Cursed Apple. Враги в радиусе не могут отвести от вас взгляд и вынуждены стрелять. Пока эффект активен, вы можете только медленно ходить, но получаете сопротивляемость пулям и спиритизму.",
+        upgrade_dash_away_all: "Призовите команду совершить рывок! Ненадолго вы и союзники рядом совершаете рывки быстрее и не тратите выносливость на прыжки и рывки.",
+        upgrade_home_for_christmas: "В гостях хорошо, а дома лучше. Канализируйте телепорт на базу. Во время канализации вы не можете двигаться; урон от врагов запускает её заново. Отмена возвращает перезарядку.",
+        upgrade_snow_angel: "Когда вы погибаете, на месте падения остаётся снежный ангел. Союзники рядом с ним получают восстановление здоровья.",
+        upgrade_santas_suit: "Станьте «непролезающим в дымоход»: вы невосприимчивы к спиритическому урону и сопротивляетесь отбрасыванию, подбрасыванию и притяжению врагов, но тяжёлый костюм усиливает вашу гравитацию.",
+        upgrade_gingerbread_man: "Беги, беги, как только можешь! Каждый раз, когда враг наносит вам урон, вы ненадолго получаете скорость передвижения и восстановление выносливости.",
+        upgrade_jolly_old_elf: "Раз в несколько секунд самый раненый союзник рядом получает лечение в размере части вашего максимального здоровья.",
+        upgrade_santas_sleigh: "Упряжка оленей с санями стартует из-за вашей спины и мчится по земле в направлении прицела. Вы и союзники, которых задели олени или сани, подхватываются и едут, пока сани не остановятся, и получают барьер. Пассажиры могут спрыгнуть раньше рывком.",
+        upgrade_mistletoe: "Свяжите себя с союзником. Пока вы рядом, каждый из вас лечится всякий раз, когда здоровье другого растёт. Пока связь активна, каждый из вас быстрее движется навстречу другому.",
+        upgrade_eight_maids_a_milking: "Лечение сверх максимального здоровья превращается в барьер — до части вашего максимального запаса здоровья. Длительность барьера перезапускается при каждом перелечивании. Пассивная регенерация не учитывается.",
+        upgrade_icicle_drop: "Через короткую задержку на указанную область падает сосулька: она наносит спиритический урон и замедляет врагов. В центре враги также обездвиживаются. На месте остаётся ледяная корка, на которой враги скользят.",
+        upgrade_jack_in_the_box: "Бросьте заминированный подарок, который взводится через короткую задержку. Когда враг подходит близко, он раскручивается и выпрыгивает: наносит спиритический урон, подбрасывает врага и делает его видимым. Пока враг виден, его сопротивляемость спиритизму снижена.",
+        upgrade_santas_workshop: "При использовании активного предмета эльфы берутся за работу: вы ненадолго получаете бонус к спиритической мощи. Чем выше тир использованного предмета, тем больше бонус.",
+        upgrade_gift_exchange: "Поменяйтесь местами с союзником. Каждый получает подарок: барьер и короткий всплеск скорости передвижения.",
+        upgrade_gift_of_the_magi: "Нанесите лёгкий удар в ближнем бою по союзнику, чтобы сделать ему подарок: часть вашей скорострельности, урона от оружия и максимального боезапаса на время переходит от вас к нему. Когда подарок заканчивается, вы получаете постоянный бонус за каждого врага, убитого союзником с этим подарком. Враг, погибший в течение 3 с после урона от одарённого союзника, считается его убийством. Одновременно может быть только один подарок.",
+        upgrade_advent_calendar: "Способность получает «Вложение». Каждый раз, когда она ранит врага, открывается дверца календаря, дающая способности постоянную спиритическую мощь. Когда открыты все 24 дверцы, способность получает постоянное сокращение перезарядки. Открывается одна дверца за перезарядку и до 2 за применение способности.",
+        upgrade_christmas_snare: "Бросьте спутанную гирлянду в направлении прицела. Первый задетый враг получает спиритический урон, опутывается и не может отойти далеко от места попадания. Если рядом есть второй враг, урон получают оба, а их связывают друг с другом. Опутанные герои сильнее притягиваются к земле (повышенная гравитация), а их предметы и способности на движение «молчат».",
+        upgrade_stroke_of_midnight: "Часы бьют через определённые интервалы по игровому времени. С каждым ударом перезарядки всех ваших способностей и предметов сбрасываются, а вы восстанавливаете часть максимального здоровья. До удара вы слышите тиканье часов.",
+        upgrade_ghost_of_christmas_yet_to_come: "Покажите врагу видение его собственной смерти. Три из четырёх четвертей карты помечаются. Если в конце отсчёта враг стоит на помеченной четверти, он погибает. До этого его сопротивляемость пулям снижена, и на помеченных четвертях он не может лечиться. Кварталы мигают на миникарте каждые 2 с: красным — для него, зелёным — для вас.",
+        upgrade_ghost_of_christmas_present: "Способность, не являющаяся ультимейтом, получает «Вложение». При применении рядом с вами появляется ваш призрак. Вскоре он применяет эту способность ещё раз — по другой цели или в точке рядом с вашим прицелом. У призрака дальность и радиус на 40% больше, и он не тратит перезарядку или заряды способности.",
+        upgrade_second_helpings: "Убейте врага или нанесите ему урон незадолго до смерти — и вы ненадолго садитесь «за стол». Сделайте это снова, пока сидите за столом, и получите «добавку»: перезарядка ультимейта сокращается, вы получаете постоянную спиритическую мощь и часть максимального здоровья. После этого вы встаёте из-за стола, а предмет уходит на перезарядку.",
+        upgrade_star_of_wonder: "Обрушьте на врага столб звёздного света. Он следует за целью, нанося спиритический урон врагам внутри и делая их видимыми. Если цель погибает, звезда переходит к ближайшему врагу.",
+        upgrade_letter_to_santa: "Напишите Санте письмо с пожеланием любого легендарного предмета. Спустя некоторое время письмо заменяется загаданным предметом.",
+        upgrade_rolling_snowball: "Катите снежный ком по земле в направлении прицела. Он растёт по мере движения и ускоряется, попадая по целям. Каждый враг, через которого он прокатился, замедляется, получает спиритический урон и отбрасывается.",
+        upgrade_north_wind: "Подуйте ледяным ветром в конусе перед собой. Все, союзники и враги, медленнее двигаются против ветра и быстрее — по ветру. Вражеские пули, попавшие в поток, могут быть снесены.",
+        upgrade_peppermint: "Урон способностью по врагу крадёт у него одно использование выносливости и восполняет ваше. Лучше всего в паре с горячим какао.",
+        upgrade_wind_up_toy: "Пружина игрушки заводится сильнее, чем дольше вы не применяете способности. Когда игрушка «заведена», следующая способность получает бонус к спиритической мощи, дальности и длительности.",
+        upgrade_sugar_cookie: "Съешьте печенье и получите «Сахарный прилив»: восстановление, спиритическую мощь и восстановление выносливости. Когда прилив проходит, вас накрывает «Сахарный спад»: спиритическая мощь ненадолго снижается.",
+        upgrade_snow_day: "Все строения намертво заморожены: они не могут действовать, а их сопротивления изменяются. На Патронов это не распространяется.",
+        upgrade_lump_of_coal: "Бросьте кусок угля: первый задетый враг попадает в «список непослушных». Он теряет сопротивляемость пулям, получает урон от оружия плюс часть вашего burst-DPS, а одна случайная способность и предмет получают перезарядку.",
+        upgrade_wish_you_were_here: "Если враг далеко, вы наносите ему усиленный спиритический урон. Усиленный урон также «морозит» его, ненадолго замедляя движение и скорострельность.",
+        upgrade_white_elephant: "Поменяйтесь подарками с врагом. Вы забираете его самый дорогой активный предмет готовым к использованию и держите его вместо этого предмета. Врагу остаётся «Белый слон» — слабая спиритическая мощь. Оба предмета возвращаются в конце обмена или сразу после вашей смерти. Новогодние предметы забрать нельзя.",
+        upgrade_white_elephant_gift: "Ваш активный предмет временно украден вражеским «Белым слоном». Он вернётся, когда эффект закончится. Активный эффект: немного спиритической мощи.",
+        upgrade_krampusnacht: "Гремите цепями. Враги рядом «испуганы» и убегают от вас, а их сопротивляемость пулям и спиритизму на время снижается. Пока сопротивления снижены, вы забираете часть получаемого ими лечения.",
+        upgrade_shake_the_globe: "Встряхните снежный шар. Все герои на карте — союзники, враги и вы сами — подбрасываются в воздух и опускаются неподалёку. Враги при приземлении получают спиритический урон, а их скорость передвижения и рывки замедляются.",
+        upgrade_not_a_snowman: "Слепите трёх снеговиков и спрячьтесь в случайном из них. Снеговиков можно разбить только ударом в ближнем бою. Любое действие вытаскивает вас наружу. За каждую секунду внутри вы получаете спиритическую мощь и сопротивляемость спиритизму, которые сохраняются ненадолго после выхода.",
+        upgrade_six_geese_a_laying: "Вы несёте золотое гусиное яйцо для каждого героя своей команды. Каждое яйцо со временем наполняется душами. Вылупите их все разом: каждый союзник получит души из своего яйца и постоянный бонус за каждые 80 душ в нём. Пока яйца при вас, ваши шаги раз в несколько секунд громко гогочут.",
+        upgrade_six_geese_a_laying_hatched: "Эти яйца уже вылупились — внутри ничего не осталось."
+      };
       function loadItemsCatalog() {
         if (itemsCatalog) return Promise.resolve(itemsCatalog);
         if (itemsPromise) return itemsPromise;
@@ -3159,17 +3271,55 @@
               id: en.id, name: ruName || enName, enName, holiday,
               cost: Number(en.cost) || 0, tier: Number(en.item_tier) || 0, slot: en.item_slot_type || "other",
               icon: en.shop_image_webp || en.shop_image || en.image_webp || en.image || "",
-              desc: plainText(descRaw), stats: itemStatLines(en, ru)
+              desc: plainText(descRaw) || (rawItemName(en.name) ? HOLIDAY_DESCRIPTIONS[en.name] || "" : ""), stats: itemStatLines(en, ru)
             };
           }).sort((a, b) => (slotOrder[a.slot] ?? 9) - (slotOrder[b.slot] ?? 9) || a.tier - b.tier || a.cost - b.cost || a.name.localeCompare(b.name, "ru"));
           return itemsCatalog;
         }).catch(error => { itemsPromise = null; throw error; });
         return itemsPromise;
       }
-      function renderItemFilters() {
+      function positionItemsThumb(animate = true) {
+        const filters = $("#items-filters");
+        if (!filters) return;
+        const thumb = $(".items-filter-thumb", filters);
+        const active = $(".chip-btn[aria-pressed='true']", filters);
+        if (!thumb || !active || !active.offsetWidth) return;
+        const x = active.offsetLeft, y = active.offsetTop, w = active.offsetWidth, h = active.offsetHeight;
+        const apply = () => {
+          thumb.style.width = `${w}px`;
+          thumb.style.height = `${h}px`;
+          thumb.style.transform = `translate(${x}px, ${y}px)`;
+          thumb.classList.add("ready");
+          thumb.classList.toggle("is-holiday", active.dataset.slot === "holiday");
+        };
+        if (!animate || motionReduced()) {
+          thumb.classList.remove("moving");
+          thumb.style.transition = "none";
+          apply();
+          void thumb.offsetWidth;
+          thumb.style.transition = "";
+          return;
+        }
+        apply();
+        thumb.classList.remove("moving");
+        void thumb.offsetWidth;
+        thumb.classList.add("moving");
+        active.animate([{ transform: "scale(.92)" }, { transform: "scale(1.04)" }, { transform: "scale(1)" }], { duration: 420, easing: "cubic-bezier(.34,1.56,.64,1)" });
+      }
+      function selectItemSlot(id) {
+        if (itemsSlot === id) return;
+        itemsSlot = id;
+        const filters = $("#items-filters");
+        if (filters) $$(".chip-btn", filters).forEach(b => b.setAttribute("aria-pressed", b.dataset.slot === id ? "true" : "false"));
+        positionItemsThumb(true);
+        renderItems();
+      }
+      function renderItemFilters(animate = false) {
         const filters = $("#items-filters");
         if (!filters || !itemsCatalog) return;
-        filters.replaceChildren();
+        let thumb = $(".items-filter-thumb", filters);
+        if (!thumb) { thumb = document.createElement("span"); thumb.className = "items-filter-thumb"; thumb.setAttribute("aria-hidden", "true"); filters.prepend(thumb); }
+        $$(".chip-btn", filters).forEach(b => b.remove());
         for (const slot of itemSlots) {
           const count = slot.id === "all" ? itemsCatalog.length : slot.id === "holiday" ? itemsCatalog.filter(i => i.holiday).length : itemsCatalog.filter(i => i.slot === slot.id).length;
           if (!count) continue;
@@ -3184,9 +3334,10 @@
           btn.append(document.createTextNode(`${slot.label} `));
           const span = document.createElement("span"); span.className = "count"; span.textContent = String(count);
           btn.append(span);
-          btn.addEventListener("click", () => { itemsSlot = slot.id; renderItemFilters(); renderItems(); });
+          btn.addEventListener("click", () => selectItemSlot(slot.id));
           filters.append(btn);
         }
+        positionItemsThumb(animate);
       }
       const itemSlotMeta = { weapon: { label: "Оружие", en: "Weapon" }, spirit: { label: "Души", en: "Spirit" }, vitality: { label: "Живучесть", en: "Vitality" } };
       const pluralRu = (n, one, few, many) => { const n10 = n % 10, n100 = n % 100; if (n10 === 1 && n100 !== 11) return one; if (n10 >= 2 && n10 <= 4 && (n100 < 12 || n100 > 14)) return few; return many; };
@@ -3248,13 +3399,14 @@
           const slotName = itemSlots.find(s => s.id === itemsSlot)?.label || "";
           empty.append(document.createTextNode(`Ничего не найдено${q ? ` по запросу «${itemsQuery.trim()}»` : ""}${itemsSlot !== "all" ? ` в категории «${slotName}»` : ""}. `));
           const reset = document.createElement("button"); reset.type = "button"; reset.className = "link-btn"; reset.textContent = "СБРОСИТЬ ФИЛЬТРЫ";
-          reset.addEventListener("click", () => { itemsQuery = ""; itemsSlot = "all"; $("#items-search").value = ""; renderItemFilters(); renderItems(); });
+          reset.addEventListener("click", () => { itemsQuery = ""; itemsSlot = "all"; $("#items-search").value = ""; renderItemFilters(true); renderItems(); });
           empty.append(reset);
         }
         status.textContent = `${shown.length} ИЗ ${itemsCatalog.length} ПРЕДМЕТОВ · ${itemsSlot === "all" ? "ПО КАТЕГОРИЯМ" : (itemSlots.find(s => s.id === itemsSlot)?.label || "").toUpperCase()} · ИСТОЧНИК: DEADLOCK-API.COM`;
       }
       function openItems() {
         if (itemsOpen) return;
+        cancelViewExit(itemsView);
         itemsOpen = true;
         lastOverlayFocus = document.activeElement;
         itemsView.scrollTop = 0;
@@ -3264,7 +3416,7 @@
       function closeItems() {
         if (!itemsOpen) return;
         itemsOpen = false;
-        itemsView.setAttribute("aria-hidden", "true");
+        playViewExit(itemsView, () => { if (!itemsOpen) itemsView.setAttribute("aria-hidden", "true"); });
       }
       async function loadItems() {
         const status = $("#items-status"), grid = $("#items-grid"), empty = $("#items-empty");
@@ -3313,6 +3465,7 @@
         if (a && filmById(a)) compareA = a;
         if (b && filmById(b)) compareB = b;
         if (compareA === compareB) { const alt = films.find(f => f.id !== compareA); if (alt && !b) compareB = alt.id; }
+        cancelViewExit(compareView);
         compareOpen = true;
         lastOverlayFocus = document.activeElement;
         compareView.scrollTop = 0;
@@ -3322,7 +3475,7 @@
       function closeCompare() {
         if (!compareOpen) return;
         compareOpen = false;
-        compareView.setAttribute("aria-hidden", "true");
+        playViewExit(compareView, () => { if (!compareOpen) compareView.setAttribute("aria-hidden", "true"); });
       }
       function renderCompare() {
         if (!compareOpen) return;
