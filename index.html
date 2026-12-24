@@ -699,11 +699,15 @@
 
     #toolbar { position: fixed; z-index: 24; top: 84px; left: 36px; right: 36px; display: flex; align-items: center; gap: 14px; pointer-events: none; }
     #toolbar > * { pointer-events: auto; }
-    .mode-switch { display: inline-flex; flex: none; padding: 3px; border: 1px solid var(--rule); border-radius: 999px; background: rgba(13,17,23,.8); }
-    .mode-btn { min-height: 32px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: var(--muted); font: 600 11px/1 var(--sans); letter-spacing: .12em; text-transform: uppercase; cursor: pointer; transition: color .2s ease, background-color .25s ease, scale .3s cubic-bezier(.34,1.56,.64,1); }
+    .mode-switch { position: relative; display: inline-flex; flex: none; padding: 3px; border: 1px solid var(--rule); border-radius: 999px; background: rgba(13,17,23,.8); isolation: isolate; }
+    .mode-thumb { position: absolute; z-index: 0; top: 3px; bottom: 3px; left: 0; width: 0; border-radius: 999px; background: var(--cobalt); box-shadow: 0 8px 20px -8px rgba(232,64,13,.85), inset 0 1px 0 rgba(255,255,255,.18); transform: translateX(0); transition: transform .62s cubic-bezier(.3,1.28,.34,1), width .62s cubic-bezier(.3,1.28,.34,1); will-change: transform; pointer-events: none; }
+    .mode-thumb.moving { animation: thumbStretch .62s cubic-bezier(.3,1.28,.34,1); }
+    @keyframes thumbStretch { 0% { scale: 1 1; } 30% { scale: 1.1 .92; } 65% { scale: .98 1.03; } 100% { scale: 1 1; } }
+    .mode-btn { position: relative; z-index: 1; min-height: 32px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: var(--muted); font: 600 11px/1 var(--sans); letter-spacing: .12em; text-transform: uppercase; cursor: pointer; transition: color .35s ease, scale .3s cubic-bezier(.34,1.56,.64,1); -webkit-tap-highlight-color: transparent; }
     .mode-btn:hover { color: var(--ink); }
-    .mode-btn:active { scale: .95; }
-    .mode-btn[aria-selected="true"] { background: var(--cobalt); color: #fff; }
+    .mode-btn:active { scale: .94; }
+    .mode-btn[aria-selected="true"] { color: #fff; }
+    .mode-btn[aria-selected="true"]:hover { color: #fff; }
     .search-wrap { position: relative; flex: 0 1 300px; min-width: 0; }
     .search-input { width: 100%; height: 38px; padding: 0 34px; border: 1px solid var(--rule); border-radius: 999px; background: rgba(13,17,23,.86); color: var(--ink); font: 500 13px/1 var(--sans); letter-spacing: .04em; }
     .search-input::placeholder { color: var(--muted); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; }
@@ -1042,6 +1046,17 @@
 
     /* settings */
     .settings-pop:not([hidden]) { animation: popUp .28s cubic-bezier(.34,1.56,.64,1) backwards; transform-origin: left bottom; }
+
+    /* items: Новогодние tab */
+    .chip-btn.chip-holiday svg { width: 13px; height: 13px; flex: none; color: #8fd3ff; transition: transform .5s cubic-bezier(.34,1.56,.64,1); }
+    .chip-btn.chip-holiday:hover svg { transform: rotate(60deg) scale(1.12); }
+    .chip-btn.chip-holiday[aria-pressed="true"] { border-color: rgba(143,211,255,.7); background: rgba(143,211,255,.12); }
+    .chip-btn.chip-holiday .count { color: var(--muted); }
+    .chip-btn.chip-holiday[aria-pressed="true"] .count { color: var(--ink); }
+    .items-section.is-holiday .items-section-title::before { background: linear-gradient(180deg, #8fd3ff, #a78bfa); }
+    .items-holiday-mark { display: inline-flex; margin-left: 2px; color: #8fd3ff; animation: iconPop .55s cubic-bezier(.34,1.56,.64,1) backwards; animation-delay: .12s; }
+    .items-holiday-mark svg { width: 15px; height: 15px; }
+    .items-section.is-holiday .item-card:hover { border-color: rgba(143,211,255,.55); }
   </style>
 </head>
 <body>
@@ -1068,6 +1083,7 @@
 
   <div id="toolbar">
     <div class="mode-switch lbl" role="tablist" aria-label="Режим просмотра героев">
+      <span class="mode-thumb" aria-hidden="true"></span>
       <button class="mode-btn" type="button" role="tab" data-mode="showcase" aria-selected="true">Витрина</button>
       <button class="mode-btn" type="button" role="tab" data-mode="catalog" aria-selected="false">Каталог</button>
     </div>
@@ -2063,6 +2079,7 @@
       let lastOverlayFocus = null;
 
       const STAR_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 2.7l2.85 5.78 6.38.93-4.62 4.5 1.09 6.36L12 17.27l-5.7 3 1.09-6.36-4.62-4.5 6.38-.93z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+      const SNOWFLAKE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2v19.6M3.5 7.1l17 9.8M20.5 7.1l-17 9.8M12 5.1 9.7 2.9M12 5.1l2.3-2.2M12 18.9l-2.3 2.2M12 18.9l2.3 2.2M5.7 9.4l-3 .4M5.7 9.4 5.1 6.4M18.3 14.6l3-.4M18.3 14.6l.6 3M5.7 14.6l-3-.4M5.7 14.6l-.6 3M18.3 9.4l3 .4M18.3 9.4l.6-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
       const filmById = id => films.find(f => f.id === id);
       const filmByGameId = value => films.find(f => String(f.gameId) === String(value)) || filmById(String(value));
 
@@ -2281,6 +2298,7 @@
           const u = (i-1)*2;
           XS[i] = XS[i-1] + 2/(1+Math.pow(u/U,1.6));
         }
+        positionModeThumb(false);
         scheduleFrame();
       }
       function arcB(r) {
@@ -2895,6 +2913,29 @@
           }
         }
       }
+      function positionModeThumb(animate = true) {
+        const thumb = $(".mode-thumb");
+        if (!thumb) return;
+        const activeBtn = modeButtons.find(b => b.dataset.mode === mode) || modeButtons[0];
+        if (!activeBtn) return;
+        const width = activeBtn.offsetWidth, x = activeBtn.offsetLeft;
+        if (!width) return;
+        if (!animate || motionReduced()) {
+          thumb.classList.remove("moving");
+          thumb.style.transition = "none";
+          thumb.style.width = `${width}px`;
+          thumb.style.transform = `translateX(${x}px)`;
+          void thumb.offsetWidth;
+          thumb.style.transition = "";
+          return;
+        }
+        thumb.style.width = `${width}px`;
+        thumb.style.transform = `translateX(${x}px)`;
+        thumb.classList.remove("moving");
+        void thumb.offsetWidth;
+        thumb.classList.add("moving");
+        activeBtn.animate([{ transform: "scale(.9)" }, { transform: "scale(1.05)" }, { transform: "scale(1)" }], { duration: 460, easing: "cubic-bezier(.34,1.56,.64,1)" });
+      }
       function setMode(next, opts = {}) {
         const target = next === "catalog" ? "catalog" : "showcase";
         const changed = mode !== target;
@@ -2906,6 +2947,7 @@
           btn.setAttribute("aria-selected", on ? "true" : "false");
           btn.tabIndex = on ? 0 : -1;
         }
+        positionModeThumb(changed);
         searchWrap.classList.toggle("in-catalog", mode === "catalog");
         if (mode === "catalog") {
           cancelPosterJob();
@@ -3060,7 +3102,7 @@
       searchClear.addEventListener("click", () => { clearSearch(); searchInput.focus(); });
 
       /* ================= Items catalog ================= */
-      const itemSlots = [{ id: "all", label: "Все" }, { id: "weapon", label: "Оружие" }, { id: "spirit", label: "Души" }, { id: "vitality", label: "Живучесть" }];
+      const itemSlots = [{ id: "all", label: "Все" }, { id: "holiday", label: "Новогодние" }, { id: "weapon", label: "Оружие" }, { id: "spirit", label: "Души" }, { id: "vitality", label: "Живучесть" }];
       function itemStatLines(en, ru) {
         const props = en.properties || {}, ruProps = ru?.properties || {};
         const keys = new Set();
@@ -3091,18 +3133,30 @@
         itemsPromise = loadGameAssets().then(({ englishItems, russianItems }) => {
           const ruById = new Map(russianItems.map(i => [i.id, i]));
           const slotOrder = { weapon: 0, spirit: 1, vitality: 2 };
+          const rawItemName = value => /^(upgrade|citadel|ability|item)_/i.test(String(value || ""));
           const prettyName = value => {
             const text = String(value || "");
-            if (!/^(upgrade|citadel|ability|item)_/i.test(text)) return text;
+            if (!rawItemName(text)) return text;
             const cleaned = text.replace(/^(upgrade|citadel|ability|item)_/gi, "").replace(/_/g, " ").trim();
-            return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+            const minor = new Set(["of", "the", "to", "a", "for", "in", "on", "and", "all", "my", "is", "not", "at", "by"]);
+            return cleaned.split(/\s+/).map((word, i) => {
+              const lower = word.toLowerCase();
+              if (i > 0 && minor.has(lower)) return lower;
+              if (lower === "santas") return "Santa's";
+              if (lower === "scrooges") return "Scrooge's";
+              if (lower === "winters") return "Winter's";
+              if (lower === "years") return "Year's";
+              return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+            }).join(" ");
           };
           itemsCatalog = englishItems.filter(i => i.type === "upgrade" && i.shopable).map(en => {
             const ru = ruById.get(en.id) || {};
             const descRaw = (ru.description && ru.description.desc) || (en.description && en.description.desc) || "";
             const enName = prettyName(en.name), ruName = prettyName(ru.name);
+            // сезонные (новогодние) предметы приходят в API без локализации — их class/name остаётся upgrade_*
+            const holiday = rawItemName(en.name) || rawItemName(ru.name);
             return {
-              id: en.id, name: ruName || enName, enName,
+              id: en.id, name: ruName || enName, enName, holiday,
               cost: Number(en.cost) || 0, tier: Number(en.item_tier) || 0, slot: en.item_slot_type || "other",
               icon: en.shop_image_webp || en.shop_image || en.image_webp || en.image || "",
               desc: plainText(descRaw), stats: itemStatLines(en, ru)
@@ -3117,11 +3171,16 @@
         if (!filters || !itemsCatalog) return;
         filters.replaceChildren();
         for (const slot of itemSlots) {
-          const count = slot.id === "all" ? itemsCatalog.length : itemsCatalog.filter(i => i.slot === slot.id).length;
+          const count = slot.id === "all" ? itemsCatalog.length : slot.id === "holiday" ? itemsCatalog.filter(i => i.holiday).length : itemsCatalog.filter(i => i.slot === slot.id).length;
           if (!count) continue;
           const btn = document.createElement("button");
           btn.type = "button"; btn.className = "chip-btn lbl"; btn.dataset.slot = slot.id;
           btn.setAttribute("aria-pressed", itemsSlot === slot.id ? "true" : "false");
+          if (slot.id === "holiday") {
+            btn.classList.add("chip-holiday");
+            const icon = document.createElement("span"); icon.className = "chip-holiday-icon"; icon.innerHTML = SNOWFLAKE_SVG; icon.setAttribute("aria-hidden", "true");
+            btn.append(icon);
+          }
           btn.append(document.createTextNode(`${slot.label} `));
           const span = document.createElement("span"); span.className = "count"; span.textContent = String(count);
           btn.append(span);
@@ -3135,7 +3194,8 @@
         const status = $("#items-status"), groups = $("#items-grid"), empty = $("#items-empty");
         if (!itemsCatalog) return;
         const q = itemsQuery.trim().toLowerCase();
-        const shown = itemsCatalog.filter(item => (itemsSlot === "all" || item.slot === itemsSlot) && (!q || [item.name, item.enName].join(" ").toLowerCase().includes(q)));
+        const activeKind = itemsSlot === "holiday" ? "holiday" : itemsSlot;
+        const shown = itemsCatalog.filter(item => (activeKind === "all" || (activeKind === "holiday" ? item.holiday : item.slot === activeKind)) && (!q || [item.name, item.enName].join(" ").toLowerCase().includes(q)));
         groups.replaceChildren();
         const frag = document.createDocumentFragment();
         for (const slot of ["weapon", "spirit", "vitality"]) {
@@ -3144,10 +3204,15 @@
           const slotInfo = itemSlotMeta[slot];
           const section = document.createElement("section");
           section.className = "items-section"; section.dataset.slot = slot;
-          section.setAttribute("aria-label", slotInfo.label);
+          if (activeKind === "holiday") section.classList.add("is-holiday");
+          section.setAttribute("aria-label", activeKind === "holiday" ? `Новогодние · ${slotInfo.label}` : slotInfo.label);
           const head = document.createElement("div"); head.className = "items-section-head";
           const title = document.createElement("h2"); title.className = "items-section-title"; title.textContent = slotInfo.label;
           const en = document.createElement("span"); en.className = "items-section-en"; en.textContent = slotInfo.en;
+          if (activeKind === "holiday") {
+            const mark = document.createElement("span"); mark.className = "items-holiday-mark"; mark.innerHTML = SNOWFLAKE_SVG; mark.setAttribute("aria-hidden", "true");
+            title.append(mark);
+          }
           const count = document.createElement("span"); count.className = "items-section-count";
           count.textContent = `${list.length} ${pluralRu(list.length, "предмет", "предмета", "предметов")}`;
           head.append(title, en, count);
@@ -3740,6 +3805,9 @@
       syncFavoriteUI();
       setGeometry();
       applyHash();
+      positionModeThumb(false);
+      if (document.fonts?.ready) document.fonts.ready.then(() => positionModeThumb(false)).catch(() => {});
+      window.addEventListener("load", () => positionModeThumb(false));
 
       const warmAssets=()=>{
         modelViewerModule ||= import("./vendor/model-viewer.min.js").catch(()=>{});
