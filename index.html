@@ -1,0 +1,2033 @@
+<!doctype html>
+<html lang="ru"><head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0D1117">
+  <link rel="icon" href="data:,">
+  <title>Deadlock — Hero Archive</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link rel="preload" href="./models/abrams.glb" as="fetch" crossorigin fetchpriority="low">
+  <style>
+    @font-face {
+      font-family: "Noto Sans JP Big";
+      src: local("Noto Sans JP");
+      font-style: normal;
+      font-weight: 800;
+      font-display: block;
+    }
+
+    :root {
+      color-scheme: light;
+      --paper: #ECE8E0;
+      --sheet: #F3F0EA;
+      --ink: #141414;
+      --muted: #6D6A63;
+      --cobalt: #1F3FB0;
+      --rule: rgba(20, 20, 20, .9);
+      --ease: cubic-bezier(.2, .8, .2, 1);
+      --tape-h: min(47vh, 33vw);
+      --cy: 41%;
+      --sans: "Inter Tight", "Noto Sans JP", system-ui, sans-serif;
+      --serif: "Newsreader", Georgia, serif;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; margin: 0; }
+    body {
+      overflow: hidden;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--sans);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    button, a { color: inherit; font: inherit; }
+    button { border: 0; }
+    a { text-decoration: none; }
+    .lbl {
+      font: 600 10.5px/1 var(--sans);
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .box {
+      display: inline-flex;
+      height: 21px;
+      align-items: center;
+      padding: 0 8px;
+      border: 1px solid var(--rule);
+    }
+
+    .topbar {
+      position: fixed;
+      z-index: 20;
+      inset: 0 0 auto;
+      height: 76px;
+      padding: 0 36px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: var(--cobalt);
+    }
+    .topbar .lbl { font-size: clamp(13px, .84vw, 16px); letter-spacing: .12em; }
+    .brand, .nav { display: flex; align-items: center; }
+    .brand { gap: 16px; }
+    .brand-line { width: 40px; height: 1px; background: currentColor; }
+    .nav { gap: 34px; }
+    .burger {
+      display: grid;
+      width: 26px;
+      height: 20px;
+      padding: 4px 0;
+      align-content: space-between;
+      background: none;
+      cursor: pointer;
+    }
+    .burger i { display: block; width: 26px; height: 1.5px; background: currentColor; }
+
+    .kanji {
+      position: fixed;
+      z-index: 1;
+      top: 13vh;
+      writing-mode: vertical-rl;
+      font: 800 min(19vh,12.5vw)/1.02 "Noto Sans JP Big","Noto Sans JP",sans-serif;
+      letter-spacing: .02em;
+      color: transparent;
+      background: radial-gradient(circle at 50% 50%,rgba(64,82,138,.55) 0 36%,transparent 40%) 0 0/3px 3px,rgba(110,122,160,.26);
+      background-clip: text;
+      -webkit-background-clip: text;
+      pointer-events: none;
+    }
+    .kanji.left { left: 2.4vw; }
+    .kanji.right { top: 9vh; right: 2.4vw; }
+
+    #floor-shadow {
+      position: fixed;
+      z-index: 2;
+      pointer-events: none;
+      background: radial-gradient(50% 50% at 50% 40%, rgba(40,32,20,.30), rgba(40,32,20,.10) 55%, transparent 72%);
+    }
+    #shelf {
+      position: fixed;
+      z-index: 10;
+      left: 0;
+      width: 100%;
+      perspective: 1400px;
+      perspective-origin: 50% 50%;
+      touch-action: pan-y;
+      user-select: none;
+    }
+    #stage {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 0;
+      height: 0;
+      transform-style: preserve-3d;
+    }
+    .tape {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 0;
+      height: 0;
+      transform-style: preserve-3d;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .face {
+      position: absolute;
+      top: 0;
+      height: var(--tape-h);
+      overflow: hidden;
+      border-radius: 2px;
+      background-repeat: no-repeat;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      transform-style: preserve-3d;
+    }
+    .face::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: #000;
+      opacity: var(--shade, 0);
+      pointer-events: none;
+    }
+    .cv, .cv-back {
+      width: var(--cover-d);
+      transform: translateY(-50%) rotateY(90deg) scale(var(--sx,1),var(--sy,1));
+      box-shadow: 0 34px 60px -30px rgba(20,16,10,.6);
+    }
+    .cv-back {
+      width: var(--cover-d);
+      transform: translateY(-50%) rotateY(-90deg) scale(var(--sx,1),var(--sy,1));
+      box-shadow: 0 34px 60px -30px rgba(20,16,10,.6);
+    }
+
+    #caption {
+      position: fixed;
+      z-index: 20;
+      left: 50%;
+      width: min(80vw, 640px);
+      display: grid;
+      justify-items: center;
+      gap: 10px;
+      transform: translateX(-50%);
+      text-align: center;
+      pointer-events: none;
+    }
+    .capline {
+      position: relative;
+      width: 100%;
+      overflow: hidden;
+      display: grid;
+      justify-items: center;
+    }
+    .capline.title { height: clamp(35px, 4vw, 52px); }
+    .capline.subtitle { height: 13px; }
+    .capline.rule { height: 1px; }
+    .capline.year { height: 13px; }
+    .caption-value { display: block; white-space: nowrap; }
+    .capline.title .caption-value {
+      color: var(--cobalt);
+      font: 600 clamp(28px, 3.4vw, 46px)/1 var(--sans);
+      letter-spacing: -.015em;
+    }
+    .capline.subtitle .caption-value {
+      color: var(--cobalt);
+      font: 600 9.5px/1 var(--sans);
+      letter-spacing: .24em;
+    }
+    .capline.rule .caption-value { width: 18px; height: 1px; background: var(--cobalt); }
+    .capline.year .caption-value {
+      color: var(--ink);
+      font: 500 10.5px/1 var(--sans);
+      letter-spacing: .08em;
+    }
+    .arrow {
+      position: fixed;
+      z-index: 22;
+      top: 0;
+      width: 44px;
+      height: 44px;
+      display: grid;
+      place-items: center;
+      padding: 0;
+      color: var(--cobalt);
+      background: transparent;
+      cursor: pointer;
+    }
+    .arrow svg { width: 24px; height: 12px; overflow: visible; }
+    .arrow path { fill: none; stroke: currentColor; stroke-width: 1.2; }
+
+    #timeline {
+      position: fixed;
+      z-index: 20;
+      left: 36px;
+      right: 36px;
+      bottom: 64px;
+      height: 40px;
+      color: var(--cobalt);
+      cursor: pointer;
+    }
+    #timeline-hit { position: absolute; inset: -10px 0; }
+    #timeline-line {
+      position: absolute;
+      top: 12px;
+      left: 0;
+      right: 0;
+      height: 1px;
+      background: currentColor;
+      opacity: .75;
+    }
+    .tick {
+      position: absolute;
+      top: 6px;
+      width: 1px;
+      height: 7px;
+      background: currentColor;
+      opacity: .4;
+      transform: translateX(-.5px);
+    }
+    .tick.major { top: 0; height: 13px; opacity: .75; }
+    .year-label {
+      position: absolute;
+      top: 20px;
+      transform: translateX(-50%);
+      font: 500 9.5px/1 var(--sans);
+      white-space: nowrap;
+    }
+    .year-label.first { transform: none; }
+    .year-label.last { transform: translateX(-100%); }
+    #timeline-dot {
+      position: absolute;
+      z-index: 1;
+      top: 8px;
+      left: 0;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--cobalt);
+      transform: translateX(-50%);
+      pointer-events: none;
+    }
+    .footer {
+      position: fixed;
+      z-index: 20;
+      left: 36px;
+      right: 36px;
+      bottom: 24px;
+      display: flex;
+      justify-content: space-between;
+      color: var(--cobalt);
+    }
+    .footer .social { display: flex; gap: 12px; }
+
+    #grain {
+      position: fixed;
+      z-index: 40;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: .6;
+      pointer-events: none;
+    }
+    .detail {
+      position: fixed;
+      z-index: 60;
+      inset: 0;
+      overflow: auto;
+      display: none;
+      background: var(--sheet);
+      clip-path: inset(0 round 0);
+      overscroll-behavior: contain;
+    }
+    .detail-inner {
+      position: relative;
+      min-height: 100%;
+      padding: 110px 6vw 56px 36px;
+      display: grid;
+      grid-template-columns: minmax(270px, 320px) minmax(0, 1fr) minmax(300px, 380px);
+      align-items: center;
+      gap: clamp(20px, 2.4vw, 46px);
+    }
+    .detail-close {
+      position: absolute;
+      z-index: 2;
+      left: 36px;
+      top: 28px;
+      height: 28px;
+      padding: 0 9px;
+      border: 1px solid var(--rule);
+      background: transparent;
+      cursor: pointer;
+    }
+    .detail-brand {
+      position: absolute;
+      top: 36px;
+      right: 6vw;
+      color: var(--cobalt);
+    }
+    .detail-copy {
+      grid-column: 1;
+      grid-row: 1;
+      width: 100%;
+      justify-self: start;
+      align-self: start;
+      display: grid;
+      gap: 18px;
+    }
+    .detail-stack { grid-column: 2; grid-row: 1; align-self: start; min-width: 0; display: grid; gap: 18px; }
+    .abilities-panel, .builds-panel, .rank-panel {
+      min-width: 0;
+      padding: 14px;
+      align-self: start;
+      border: 1px solid var(--rule);
+      border-radius: 12px;
+      background: rgba(22,27,34,.78);
+    }
+    .abilities-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .abilities-title { margin: 0; color: var(--ink); font: 600 12px/1 var(--sans); letter-spacing: .12em; }
+    .abilities-title::before { content: ""; display: inline-block; width: 3px; height: 12px; margin-right: 8px; background: var(--cobalt); vertical-align: -2px; }
+    .abilities-meta, .builds-meta { color: var(--muted); font: 500 9px/1.2 var(--sans); text-align: right; }
+    .ability-cards { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 8px; margin: 14px 0 12px; }
+    .ability-card { position: relative; min-width: 0; display: grid; justify-items: center; align-content: start; gap: 6px; text-align: center; }
+    .ability-icon { width: 54px; height: 54px; display: grid; place-items: center; overflow: hidden; border: 1px solid var(--rule); border-radius: 50%; background: #e6edf3; }
+    .ability-icon img { width: 100%; height: 100%; object-fit: cover; filter: brightness(0); }
+    .ability-name { max-width: 100%; min-height: 2.4em; color: var(--ink); font: 600 10px/1.2 var(--sans); }
+    .ability-cooldown { color: var(--muted); font: 500 9px/1 var(--sans); }
+    .ability-recommended { position: absolute; top: -5px; left: 50%; transform: translateX(-50%); padding: 2px 5px; border-radius: 3px; background: #2471d5; color: #fff; font: 700 7px/1 var(--sans); white-space: nowrap; }
+    .ability-order { display: grid; gap: 3px; }
+    .ability-order-row { display: grid; grid-template-columns: 24px minmax(0,1fr); gap: 3px; align-items: center; }
+    .ability-row-icon { width: 20px; height: 20px; border: 1px solid var(--rule); border-radius: 3px; object-fit: cover; }
+    .ability-steps { display: grid; grid-template-columns: repeat(16,minmax(0,1fr)); gap: 3px; }
+    .ability-step { min-width: 0; height: 28px; display: grid; place-items: center; border: 1px solid var(--rule); border-radius: 3px; background: rgba(255,255,255,.015); }
+    .ability-marker { width: 11px; height: 11px; display: grid; place-items: center; transform: rotate(45deg); background: #e6edf3; color: #161b22; }
+    .ability-marker.unlock { background: #a78bfa; }
+    .ability-marker span { transform: rotate(-45deg); font: 700 7px/1 var(--sans); }
+    .ability-status { margin: 9px 0 0; color: var(--muted); font: 500 9px/1.3 var(--sans); text-align: center; }
+    .ability-legend { margin: 9px 0 0; color: var(--muted); font: 400 8px/1.4 var(--sans); text-align: center; }
+    .build-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 0; }
+    .build-tab { display: inline-flex; align-items: center; gap: 6px; padding: 7px 10px; border: 1px solid var(--rule); border-radius: 6px; background: transparent; color: var(--muted); font: 600 11px/1 var(--sans); cursor: pointer; }
+    .build-tab.active { border-color: var(--cobalt); color: var(--ink); }
+    .build-tab small { color: var(--cobalt); font: 600 9px/1 var(--sans); }
+    .build-stage { margin-top: 12px; }
+    .build-stage > b { display: block; margin-bottom: 6px; color: var(--cobalt); font: 600 10px/1.2 var(--sans); letter-spacing: .12em; text-transform: uppercase; }
+    .build-items { display: flex; flex-wrap: wrap; gap: 6px; }
+    .build-item { display: inline-flex; align-items: center; gap: 7px; padding: 4px 8px 4px 4px; border: 1px solid var(--rule); border-radius: 5px; color: var(--ink); font: 500 11px/1.2 var(--sans); }
+    .build-item img { width: 29px; height: 29px; object-fit: cover; border-radius: 3px; }
+    .build-item small { color: var(--muted); font: 500 10px/1 var(--sans); }
+    .build-status { margin: 9px 0 0; color: var(--muted); font: 500 9px/1.3 var(--sans); text-align: center; }
+    .rank-filter { padding: 5px 8px; border: 1px solid var(--rule); border-radius: 4px; background: #161B22; color: var(--ink); font: 500 10px/1 var(--sans); }
+    .rank-chart { display: flex; align-items: stretch; gap: 3px; overflow-x: auto; padding: 8px 2px 2px; margin-top: 8px; scrollbar-width: thin; }
+    .rank-bar { flex: 1 1 0; min-width: 48px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 2px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--ink); cursor: pointer; }
+    .rank-bar:hover, .rank-bar.selected { border-color: var(--cobalt); background: rgba(255,255,255,.035); }
+    .rank-bar-value { font: 700 13px/1 var(--sans); font-variant-numeric: tabular-nums; }
+    .rank-bar-value.good { color: #3fb950; }
+    .rank-bar-fill.good { background-color: #3fb950; }
+    .rank-bar-value.bad { color: var(--cobalt); }
+    .rank-bar-fill.bad { background-color: var(--cobalt); }
+    .rank-bar-value.mid { color: var(--muted); }
+    .rank-bar-fill.mid { background-color: var(--muted); }
+    .rank-track { position: relative; display: block; width: 100%; max-width: 26px; height: 74px; overflow: hidden; border-radius: 7px; background: rgba(255,255,255,.045); box-shadow: inset 0 0 0 1px var(--rule); }
+    .rank-bar-fill { position: absolute; right: 3px; bottom: 0; left: 3px; height: 0; border-radius: 5px 5px 2px 2px; transition: height .5s ease; }
+    .rank-bar-mid { position: absolute; z-index: 1; right: 0; bottom: calc(var(--p50) * 1%); left: 0; height: 1px; background: rgba(230,237,243,.4); }
+    .rank-bar-icon { width: 22px; height: 22px; object-fit: contain; }
+    .rank-bar-name { max-width: 100%; overflow: hidden; color: var(--muted); font: 600 8px/1.1 var(--sans); text-align: center; text-overflow: ellipsis; white-space: nowrap; }
+    .rank-bar-matches { color: var(--muted); font: 500 8px/1 var(--sans); }
+    .rank-chart-status { margin: 8px 0 0; color: var(--muted); font: 500 9px/1.3 var(--sans); text-align: center; }
+    .stats-view { position: fixed; z-index: 70; inset: 0; display: none; overflow: auto; background: var(--sheet); }
+    .stats-view[aria-hidden="false"] { display: block; }
+    .stats-inner { min-width: 100%; padding: 82px 36px 32px; }
+    .stats-header { position: sticky; top: 0; z-index: 3; display: flex; align-items: end; justify-content: space-between; gap: 20px; padding: 12px 0 16px; border-bottom: 1px solid var(--rule); background: var(--sheet); }
+    .stats-title { margin: 0; color: var(--cobalt); font: 600 clamp(28px,4vw,52px)/1 var(--sans); letter-spacing: -.03em; }
+    .stats-subtitle, .stats-status { margin: 8px 0 0; color: var(--muted); font: 500 10px/1.4 var(--sans); letter-spacing: .08em; }
+    .stats-close { position: absolute; top: 22px; right: 0; padding: 7px 10px; border: 1px solid var(--rule); background: transparent; color: var(--ink); cursor: pointer; }
+    .stats-table-wrap { max-height: calc(100svh - 210px); margin-top: 16px; overflow: auto; border: 1px solid var(--rule); border-radius: 8px; }
+    .stats-table { width: 100%; min-width: 1120px; border-collapse: separate; border-spacing: 0; color: var(--ink); font: 500 11px/1.2 var(--sans); }
+    .stats-table th, .stats-table td { min-width: 66px; padding: 9px 8px; border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule); text-align: center; white-space: nowrap; }
+    .stats-table th { position: sticky; top: 0; z-index: 2; background: #161B22; color: var(--muted); font: 600 9px/1.2 var(--sans); }
+    .stats-table th:first-child, .stats-table td:first-child { position: sticky; left: 0; z-index: 1; min-width: 170px; text-align: left; background: var(--sheet); }
+    .stats-table th:first-child { z-index: 4; background: #161B22; }
+    .stats-table tbody tr:hover td { background: rgba(255,255,255,.035); }
+    .stats-table tbody tr:hover td:first-child { background: #202630; }
+    .stats-table .overall { color: var(--ink); font-weight: 700; }
+    .stats-table .good { color: #3fb950; }
+    .stats-table .bad { color: var(--cobalt); }
+    .stats-table .no-data { color: var(--muted); opacity: .6; }
+    .stats-hero { padding: 0; border: 0; background: transparent; color: inherit; font: 600 12px/1.2 var(--sans); text-align: left; cursor: pointer; }
+    .stats-hero:hover { color: var(--cobalt); }
+    .stats-hero small { display: block; margin-top: 3px; color: var(--muted); font: 400 9px/1.2 var(--sans); }
+    .detail-line { overflow: hidden; }
+    .detail-line > span { display: block; transform: translateY(0); }
+    .detail-subtitle {
+      color: var(--cobalt);
+      font: 600 10.5px/1.2 var(--sans);
+      letter-spacing: .14em;
+    }
+    .detail-title {
+      color: var(--cobalt);
+      font: 600 clamp(44px, 5.2vw, 80px)/.98 var(--sans);
+      letter-spacing: -.03em;
+    }
+    .detail-meta {
+      color: var(--muted);
+      font: 500 11px/1.2 var(--sans);
+      letter-spacing: .1em;
+    }
+    .detail-synopsis {
+      max-width: 42ch;
+      color: var(--ink);
+      font: 400 17px/1.5 var(--serif);
+      user-select: text;
+    }
+    .detail-credit {
+      color: var(--muted);
+      font: italic 400 15px/1.4 var(--serif);
+    }
+    .watch {
+      width: fit-content;
+      min-height: 44px;
+      padding: 0 14px;
+      border: 1px solid var(--cobalt);
+      color: var(--cobalt);
+      background: transparent;
+      cursor: pointer;
+    }
+    .poster {
+      grid-column: 3;
+      grid-row: 1;
+      position: relative;
+      width: 100%;
+      height: min(78vh, 900px);
+      justify-self: center;
+      overflow: hidden;
+      border: 1px solid rgba(230,237,243,.12);
+      border-radius: 12px;
+      background: radial-gradient(ellipse at 50% 42%, #25201d, #0b0e13 68%);
+      box-shadow: 0 24px 70px rgba(0,0,0,.35);
+    }
+    .asset-source { color: var(--muted); font: 500 10px/1.4 var(--sans); letter-spacing: .12em; text-transform: uppercase; }
+    .asset-source[hidden] { display: none; }
+    @keyframes itemIn {
+      from { opacity: 0; transform: translateY(14px) scale(.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes iconPop {
+      0% { opacity: 0; scale: .45; }
+      62% { opacity: 1; scale: 1.12; }
+      100% { opacity: 1; scale: 1; }
+    }
+    @keyframes barGrow { from { height: 2%; } }
+    .ability-card, .ability-order-row, .build-tab, .build-stage, .build-item, .rank-bar {
+      animation: itemIn .52s var(--ease) backwards;
+      animation-delay: calc(min(var(--i, 0), 14) * 42ms);
+    }
+    .ability-icon {
+      animation: iconPop .6s cubic-bezier(.34,1.56,.64,1) backwards;
+      animation-delay: calc(min(var(--i, 0), 14) * 42ms + 110ms);
+    }
+    .ability-recommended {
+      animation: iconPop .5s cubic-bezier(.34,1.56,.64,1) backwards;
+      animation-delay: .42s;
+    }
+    .build-item { animation-delay: calc(min(var(--i, 0), 14) * 36ms + 90ms); }
+    .rank-bar-fill {
+      animation: barGrow .7s var(--ease) backwards;
+      animation-delay: calc(min(var(--i, 0), 14) * 48ms + 120ms);
+      transition: height .45s var(--ease);
+    }
+    .build-tab.active { background: rgba(232,64,13,.12); }
+    .arrow, .burger, .watch, .detail-close, .build-tab, .rank-filter, .rank-bar, .stats-close, .stats-hero {
+      transition: scale .38s cubic-bezier(.34,1.56,.64,1), color .2s ease, border-color .2s ease, background-color .2s ease;
+    }
+    .arrow:hover, .burger:hover { scale: 1.1; }
+    .arrow:active, .burger:active, .watch:active, .detail-close:active, .build-tab:active, .rank-filter:active, .rank-bar:active, .stats-close:active { scale: .92; transition-duration: .07s; transition-timing-function: ease-out; }
+    .watch { display: inline-flex; align-items: center; justify-content: center; }
+    @media (min-width: 768px) and (max-width: 1439px) {
+      .detail-inner { grid-template-columns: minmax(0,1fr) minmax(300px,38%); gap: clamp(20px,3vw,40px); }
+      .detail-copy { grid-column: 1; grid-row: 1; width: min(100%,520px); }
+      .detail-stack { grid-column: 1; grid-row: 2; }
+      .poster { grid-column: 2; grid-row: 1 / span 2; }
+    }
+    @media (max-width: 767px) {
+      :root { --tape-h: min(68vw, 40svh); --cy: 43%; }
+      .topbar { height: 60px; padding: 0 16px; }
+      .brand { gap: 10px; }
+      .brand .brand-name { font-size: 11px; }
+      .brand-line { width: 22px; }
+      .brand .archive-name, .nav-link { display: none; }
+      .nav { gap: 0; }
+      .kanji { top: 12vh; font-size: 22vw; opacity: .8; }
+      .kanji.right { top: 9vh; }
+      #caption { width: min(88vw, 640px); gap: 8px; }
+      .capline.title { height: 32px; }
+      .capline.title .caption-value { font-size: 27px; }
+      .arrow { top: auto !important; bottom: 118px; }
+      .arrow.prev { left: 16px !important; }
+      .arrow.next { right: 16px !important; left: auto !important; }
+      #timeline { left: 16px; right: 16px; bottom: 54px; }
+      .year-label[data-hide-mobile="true"] { display: none; }
+      .footer { left: 16px; right: 16px; bottom: 20px; font-size: 9px; }
+      .footer .lbl { font-size: 9px; }
+      .detail-inner {
+        min-height: 100%;
+        padding: 76px 20px 34px;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 30px;
+      }
+      .detail-close { left: 16px; top: 20px; }
+      .detail-brand { top: 29px; right: 16px; font-size: 9px; }
+      .poster { order: 3; width: auto; height: min(68svh, 720px); max-width: 100%; }
+      .detail-copy { order: 0; width: 100%; gap: 14px; }
+      .detail-stack { display: contents; }
+      .abilities-panel { order: 1; width: 100%; padding: 10px; }
+      .rank-panel { order: 2; width: 100%; padding: 10px; }
+      .builds-panel { order: 3; width: 100%; padding: 10px; }
+      .poster { order: 4; }
+      .stats-inner { padding: 72px 14px 18px; }
+      .stats-header { align-items: start; padding-right: 0; }
+      .stats-close { top: 12px; }
+      .stats-title { font-size: 28px; }
+      .stats-table-wrap { max-height: calc(100svh - 170px); }
+      .stats-table th, .stats-table td { padding: 8px 6px; }
+      .ability-cards { gap: 4px; }
+      .ability-icon { width: 44px; height: 44px; }
+      .ability-name { font-size: 9px; }
+      .ability-order-row { grid-template-columns: 20px minmax(0,1fr); gap: 2px; }
+      .ability-row-icon { width: 18px; height: 18px; }
+      .ability-steps { gap: 2px; }
+      .ability-step { height: 24px; }
+      .detail-title { font-size: 42px; }
+      .detail-synopsis { font-size: 16px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        scroll-behavior: auto !important;
+        animation-duration: .001ms !important;
+        animation-delay: 0ms !important;
+        transition-duration: .001ms !important;
+        transition-delay: 0ms !important;
+      }
+    }
+
+    :root {
+      color-scheme: dark;
+      --paper: #0D1117;
+      --sheet: #161B22;
+      --ink: #E6EDF3;
+      --muted: #8B949E;
+      --cobalt: #E8400D;
+      --rule: rgba(230,237,243,.18);
+      --sans: "Oswald", "Arial Narrow", Impact, "Segoe UI", Arial, sans-serif;
+      --serif: "Segoe UI", Arial, sans-serif;
+    }
+    body { background: radial-gradient(ellipse at 50% 38%, #171d25 0, var(--paper) 60%); color: var(--ink); }
+    .topbar { background: linear-gradient(180deg,rgba(13,17,23,.96),rgba(13,17,23,.72)); }
+    .brand-line { width: 30px; }
+    .nav { gap: 20px; }
+    .kanji {
+      background: radial-gradient(circle at 50% 50%,rgba(232,64,13,.4) 0 34%,transparent 40%) 0 0/4px 4px,rgba(139,148,158,.08);
+      background-clip: text;
+      -webkit-background-clip: text;
+      font-family: var(--sans);
+      font-weight: 700;
+    }
+    #floor-shadow { background: radial-gradient(50% 50% at 50% 40%,rgba(232,64,13,.2),rgba(0,0,0,.24) 55%,transparent 72%); }
+    .face { border-radius: 8px; }
+    .face::after { background: #07090c; z-index: 1; }
+    .cv, .cv-back {
+      overflow: hidden; border: 1px solid rgba(232,64,13,.45); border-radius: 12px;
+      background-size: cover !important; background-position: center !important;
+      box-shadow: 0 28px 60px -26px rgba(0,0,0,.85), 0 0 24px rgba(232,64,13,.15);
+    }
+    .hero-model-slot {
+      position: absolute;
+      z-index: 2;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      background: radial-gradient(ellipse at 50% 40%, rgba(232,64,13,.16), transparent 65%);
+      pointer-events: none;
+    }
+    .hero-model-slot model-viewer { position: relative; z-index: 2; width: 100%; height: 100%; background: transparent; --poster-color: transparent; }
+    .hero-model-poster { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+    .hero-model-poster[hidden] { display: none; }
+    #view-build {
+      position: fixed;
+      z-index: 25;
+      left: 50%;
+      top: 50%;
+      padding: 12px 18px;
+      border: 1px solid var(--cobalt);
+      border-radius: 999px;
+      background: var(--cobalt);
+      color: #fff;
+      font: 700 11px/1 var(--sans);
+      letter-spacing: .12em;
+      text-decoration: none;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transform: translate(-50%,-50%) scale(.96);
+      transition: opacity .18s ease, transform .34s cubic-bezier(.34,1.56,.64,1);
+      cursor: pointer;
+    }
+    #view-build.visible, #view-build:focus-visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translate(-50%,-50%) scale(1);
+    }
+    #view-build.visible:hover { transform: translate(-50%,-50%) scale(1.07); }
+    #view-build.visible:active { transform: translate(-50%,-50%) scale(.9); transition-duration: .06s; transition-timing-function: ease-out; }
+    .hero-model-missing {
+      padding: 18px;
+      color: var(--muted);
+      font: 600 12px/1.5 var(--sans);
+      letter-spacing: .12em;
+      text-align: center;
+    }
+    .detail .hero-model-slot, .detail .hero-model-slot model-viewer { pointer-events: auto; }
+    .cv::before, .cv-back::before {
+      content: attr(data-title); position: absolute; z-index: 2; left: 8%; right: 7%; bottom: 8%;
+      color: #fff; font: 700 clamp(16px,2vw,27px)/.95 var(--sans); text-transform: uppercase;
+      letter-spacing: .04em; text-shadow: 0 2px 14px #000; pointer-events: none;
+    }
+    .cv::before, .cv-back::before { z-index: 4; }
+    .capline.title .caption-value, .capline.subtitle .caption-value { color: var(--cobalt); }
+    .capline.title .caption-value { font-family: var(--sans); font-weight: 600; letter-spacing: .01em; text-transform: uppercase; }
+    .capline.subtitle .caption-value { letter-spacing: .12em; }
+    .capline.rule .caption-value { background: var(--cobalt); }
+    .arrow { color: var(--cobalt); }
+    .arrow svg { filter: drop-shadow(0 0 6px rgba(232,64,13,.3)); }
+    #timeline { display: none; }
+    #timeline-line { opacity: .55; }
+    #timeline-dot { box-shadow: 0 0 12px rgba(232,64,13,.65); }
+    .footer, .footer a { color: var(--muted); }
+    #grain { opacity: .055; }
+    body.detail-open #shelf, body.detail-open #caption, body.detail-open .kanji, body.detail-open #floor-shadow, body.detail-open .arrow, body.detail-open .footer, body.detail-open #grain, body.detail-open .topbar, body.detail-open #view-build { visibility: hidden; }
+    .detail { background: var(--sheet); }
+    .detail-title, .detail-subtitle, .detail-brand { color: var(--cobalt); }
+    .detail-synopsis { color: var(--ink); }
+    .detail-close { border-color: var(--rule); color: var(--ink); }
+    .watch { border-color: var(--cobalt); color: var(--cobalt); background: transparent; text-decoration: none; }
+    .poster { background: radial-gradient(ellipse at 50% 42%, #25201d, #0b0e13 68%); border: 1px solid rgba(230,237,243,.12); }
+    .detail-brand { letter-spacing: .12em; }
+    @media (max-width: 767px) { .brand .brand-line { width: 20px; } .nav { gap: 0; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand lbl" href="#" aria-label="Deadlock Hero Archive">
+      <span class="brand-name">DEADLOCK</span><i class="brand-line"></i><span class="archive-name">HERO BUILDS</span>
+    </a>
+    <nav class="nav lbl" aria-label="Main navigation">
+      <a class="nav-link" href="#heroes">ГЕРОИ</a>
+      <button class="burger" aria-label="Открыть билд выбранного героя"><i></i><i></i></button>
+    </nav>
+  </header>
+
+  <div class="kanji left" aria-hidden="true">DEADLOCK</div>
+  <div class="kanji right" aria-hidden="true">HERO BUILDS</div>
+  <div id="floor-shadow" aria-hidden="true"></div>
+  <main id="shelf" aria-label="Deadlock hero carousel">
+    <div id="stage"></div>
+  </main>
+  <button id="view-build" type="button" aria-label="View Abrams build">VIEW BUILD</button>
+
+  <section id="caption" aria-live="polite" aria-atomic="true">
+    <div class="capline title"></div>
+    <div class="capline subtitle lbl"></div>
+    <div class="capline rule"></div>
+    <div class="capline year"></div>
+  </section>
+  <button class="arrow prev" aria-label="Предыдущий герой">
+    <svg viewBox="0 0 24 12" aria-hidden="true"><path d="M6 1 1 6l5 5M1 6h23"></path></svg>
+  </button>
+  <button class="arrow next" aria-label="Следующий герой">
+    <svg viewBox="0 0 24 12" aria-hidden="true"><path d="m18 1 5 5-5 5m5-5H1"></path></svg>
+  </button>
+
+  <div id="timeline" role="slider" aria-label="Винрейт героя" aria-valuemin="40" aria-valuemax="60" tabindex="0">
+    <div id="timeline-hit"></div>
+    <div id="timeline-line"></div>
+    <div id="timeline-ticks"></div>
+    <div id="timeline-dot"></div></div></div>
+  </div>
+  <footer class="footer lbl">
+    <span>DEADLOCK FAN ARCHIVE · НЕ АФФИЛИРОВАН С VALVE</span>
+    <span class="social"><a href="https://gandon32208.github.io/hz1337/#hero=6&amp;b=925812" target="_blank" rel="noreferrer">OPEN SITE</a></span>
+  </footer>
+
+  <svg id="grain" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <filter id="paper-grain">
+      <feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="3" stitchTiles="stitch"></feTurbulence>
+      <feColorMatrix values="0 0 0 0 .45 0 0 0 0 .42 0 0 0 0 .38 0 0 0 .22 0"></feColorMatrix>
+    </filter>
+    <rect width="100%" height="100%" filter="url(#paper-grain)"></rect>
+  </svg>
+
+  <section class="detail" aria-hidden="true" aria-label="Deadlock hero and build details">
+    <div class="detail-inner">
+      <button class="detail-close lbl">CLOSE / ESC</button>
+      <div class="detail-brand lbl">DEADLOCK <span>——</span> HERO BUILDS</div>
+      <div class="detail-copy">
+        <div class="detail-line"><span class="detail-subtitle"></span></div>
+        <div class="detail-line"><span class="detail-title"></span></div>
+        <div class="detail-line"><span class="detail-meta"></span></div>
+        <div class="detail-line"><span><select class="rank-filter" aria-label="Ранг для винрейта"></select></span></div>
+        <div class="detail-line"><span class="detail-synopsis"></span></div>
+        <div class="detail-line"><span class="detail-credit">DEADLOCK HERO · 3D MODEL</span></div>
+        <div class="detail-line"><span><a class="asset-source" href="#" target="_blank" rel="noreferrer">MODEL SOURCE</a></span></div>
+        <div class="detail-line"><span><a class="watch lbl" href="#" target="_blank" rel="noopener noreferrer">VIEW BUILD / СМОТРЕТЬ БИЛД</a></span></div>
+      </div>
+      <div class="detail-stack">
+      <section class="abilities-panel" aria-label="Способности и порядок прокачки" aria-live="polite">
+        <div class="abilities-top">
+          <h2 class="abilities-title">СПОСОБНОСТИ</h2>
+          <span class="abilities-meta">ЗАГРУЗКА…</span>
+        </div>
+        <div class="ability-cards"></div>
+        <div class="ability-order"></div>
+        <p class="ability-status">ЗАГРУЗКА СПОСОБНОСТЕЙ…</p>
+        <p class="ability-legend">Фиолетовый ромб — открытие способности · белые ромбы 1 / 2 / 5 — улучшения · столбцы — шаги прокачки 1–16</p>
+      </section>
+      <section class="rank-panel" id="rank-panel" aria-label="Винрейт по рангам">
+        <div class="abilities-top">
+          <h2 class="abilities-title">ВИНРЕЙТ ПО РАНГАМ</h2>
+          <span class="rank-chart-status">ЗАГРУЗКА СТАТИСТИКИ…</span>
+        </div>
+        <div class="rank-chart"></div>
+      </section>
+      <section class="builds-panel" aria-label="Популярные билды">
+        <div class="abilities-top">
+          <h2 class="abilities-title">БИЛДЫ</h2>
+          <span class="builds-meta"></span>
+        </div>
+        <div class="build-tabs"></div>
+        <div class="build-stages"></div>
+        <p class="build-status">ЗАГРУЗКА БИЛДОВ…</p>
+      </section>
+      </div>
+      <div class="poster" id="model-frame" aria-label="3D-модель выбранного героя"></div>
+    </div>
+  </section>
+  <section class="stats-view" id="stats-view" aria-hidden="true" aria-label="Статистика всех героев">
+    <div class="stats-inner">
+      <header class="stats-header">
+        <div>
+          <h1 class="stats-title">СТАТИСТИКА ГЕРОЕВ</h1>
+          <p class="stats-subtitle">РЕЙТИНГОВЫЕ МАТЧИ · С НАЧАЛА ТЕКУЩЕГО ПАТЧА</p>
+          <p class="stats-status" id="stats-status">ЗАГРУЗКА СТАТИСТИКИ…</p>
+        </div>
+        <button class="stats-close lbl" type="button">ЗАКРЫТЬ / ESC</button>
+      </header>
+      <div class="stats-table-wrap" tabindex="0" aria-label="Таблица винрейта героев">
+        <table class="stats-table">
+          <thead><tr id="stats-head"></tr></thead>
+          <tbody id="stats-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    (() => {
+      const films = [
+        ["abrams",6,"Abrams","Abrams.glb"], ["apollo",77,"Apollo","Apollo.glb"],
+        ["baba",88,"Baba","Baba.glb"], ["bebop",15,"Bebop","Bebop.glb"], ["billy",72,"Billy",null],
+        ["calico",16,"Calico","Calico.glb"], ["celeste",81,"Celeste","Celeste.glb"],
+        ["danny",78,"Deadman Danny","Deadman Danny.glb"], ["drifter",64,"Drifter","Drifter.glb"],
+        ["dynamo",11,"Dynamo","Dynamo.glb"], ["graves",76,"Graves","Graves.glb"],
+        ["grey-talon",17,"Grey Talon","Grey Talon.glb"], ["haze",13,"Haze","Haze.glb"],
+        ["holliday",14,"Holliday","Holliday.glb"], ["infernus",1,"Infernus","Infernus.glb"],
+        ["ivy",20,"Ivy","Ivy.glb"], ["kelvin",12,"Kelvin","Kelvin.glb"],
+        ["lady-geist",4,"Lady Geist","Lady Geist.glb"], ["lash",31,"Lash","Lash.glb"],
+        ["mcginnis",8,"McGinnis","McGinnis.glb"], ["mina",63,"Mina","Mina.glb"],
+        ["mirage",52,"Mirage","Mirage.glb"], ["mo-krill",18,"Mo & Krill","Mo & Krill.glb"],
+        ["nurse-harrow",87,"Nurse Harrow","Nurse Harrow.glb"], ["paige",67,"Paige","Paige.glb"],
+        ["paradox",10,"Paradox","Paradox.glb"], ["pocket",50,"Pocket","Pocket.glb"],
+        ["rat-king",84,"Rat King","Rat King.glb"], ["rem",79,"Rem","Rem.glb"],
+        ["seven",2,"Seven","Seven.glb"], ["shiv",19,"Shiv","Shiv.glb"],
+        ["silver",80,"Silver","Silver.glb"], ["sinclair",60,"Sinclair","Sinclair.glb"],
+        ["solomon",85,"Solomon","Solomon.glb"], ["the-doorman",69,"The Doorman","The Doorman.glb"],
+        ["venator",65,"Venator","Venator.glb"], ["victor",66,"Victor","Victor.glb"],
+        ["vindicta",3,"Vindicta","Vindicta.glb"], ["violet",86,"Violet","Violet.glb"],
+        ["viscous",35,"Viscous","Viscous.glb"], ["vyper",58,"Vyper","Vyper.glb"],
+        ["warden",25,"Warden","Warden.glb"], ["wraith",7,"Wraith","Wraith.glb"],
+        ["yamato",27,"Yamato","Yamato.glb"]
+      ].map(([id,gameId,title,file]) => ({
+        id, gameId, title, model:file?`models/${id}.glb`:null,
+        source:file?`https://deadlock.wiki/File:${encodeURIComponent(file)}`:null,
+        role:"ГЕРОЙ", tagline:"DEADLOCK · 3D MODEL",
+        win:null, pick:null, matches:""
+      }));
+      const $ = (s, root=document) => root.querySelector(s);
+      const $$ = (s, root=document) => [...root.querySelectorAll(s)];
+      const mod = (n, m) => ((n % m) + m) % m;
+      const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
+      const smoothstep = x => { x = clamp(x, 0, 1); return x*x*(3-2*x); };
+      const buildUrl = film => `https://gandon32208.github.io/hz1337/#hero=${film.gameId}${film.id==="abrams"?"&b=925812":film.id==="danny"?"&b=938136":""}`;
+      const heroTypes = {marksman:"Стрелок",mystic:"Маг",brawler:"Боец",assassin:"Убийца",healer:"Поддержка"};
+      let heroMetaPromise, heroMeta = null, selectedTier = null;
+      function loadHeroMeta() {
+        if (heroMetaPromise) return heroMetaPromise;
+        heroMetaPromise = (async()=>{
+          const api = "https://api.deadlock-api.com";
+          const [patchResponse, heroesResponse, ranksResponse] = await Promise.all([
+            fetch(`${api}/v2/patches`), fetch(`${api}/v1/assets/heroes?language=russian`), fetch(`${api}/v1/assets/ranks`)
+          ]);
+          if (!patchResponse.ok || !heroesResponse.ok || !ranksResponse.ok) throw new Error("Hero data unavailable");
+          const [patches, heroes, ranks] = await Promise.all([patchResponse.json(), heroesResponse.json(), ranksResponse.json()]);
+          if (!Array.isArray(patches) || !Array.isArray(heroes) || !Array.isArray(ranks)) throw new Error("Invalid hero data");
+          const patch = patches.map(p=>({ts:Math.floor(Date.parse(p?.pub_date)/1000)||0,title:p?.title||"",source:p?.source}))
+            .filter(p=>p.ts && (p.source==="forum" || /update|patch|hotfix|gameplay/i.test(p.title)))
+            .sort((a,b)=>b.ts-a.ts)[0];
+          if (!patch) throw new Error("Patch data unavailable");
+          const sortedRanks = [...ranks].sort((a,b)=>a.tier-b.tier);
+          const rankRows = await Promise.all(sortedRanks.map(rk=>{
+            const min = rk.tier*9, max = rk.tier===11 ? 116 : rk.tier*9+8;
+            return fetch(`${api}/v1/analytics/hero-stats?bucket=no_bucket&match_mode=ranked&min_unix_timestamp=${patch.ts}&min_average_badge=${min}&max_average_badge=${max}`)
+              .then(r=>{if(!r.ok)throw new Error("Hero stats unavailable");return r.json();});
+          }));
+          if (!rankRows.length || rankRows.some(rows=>!Array.isArray(rows))) throw new Error("Invalid hero stats");
+          const stats = new Map();
+          let totalMatches = 0;
+          for (const rows of rankRows) {
+            for (const row of rows) {
+              const matches = Number(row.matches), wins = Number(row.wins);
+              if (!Number.isFinite(matches) || !Number.isFinite(wins)) continue;
+              totalMatches += matches;
+              const current = stats.get(Number(row.hero_id)) || {matches:0,wins:0};
+              current.matches += matches;
+              current.wins += wins;
+              stats.set(Number(row.hero_id),current);
+            }
+          }
+          if (!totalMatches) throw new Error("Empty hero stats");
+          const heroInfo = new Map(heroes.map(h=>[Number(h.id),{
+            name:h.name,
+            role:heroTypes[h.hero_type]||"Не указана",
+            complexity:Number(h.complexity)||0,
+            tags:Array.isArray(h.tags)?h.tags:[],
+            lore:h.description?.lore||""
+          }]));
+          return {stats,heroInfo,totalMatches,rankData:sortedRanks.map((rk,i)=>({rk,rows:rankRows[i]}))};
+        })().catch(error=>{ heroMetaPromise=null; throw error; });
+        return heroMetaPromise;
+      }
+      function plainText(markup) {
+        return new DOMParser().parseFromString(String(markup||""),"text/html").body.textContent.replace(/\s+/g," ").trim();
+      }
+      let gameAssetsPromise;
+      function loadGameAssets() {
+        if (gameAssetsPromise) return gameAssetsPromise;
+        const api = "https://api.deadlock-api.com";
+        gameAssetsPromise = Promise.all([
+          "/v1/assets/heroes?language=english",
+          "/v1/assets/items?language=english",
+          "/v1/assets/items?language=russian"
+        ].map(path=>fetch(api+path).then(response=>{if(!response.ok) throw new Error("Game assets unavailable");return response.json();})))
+          .then(([heroes,englishItems,russianItems])=>{
+            if (![heroes,englishItems,russianItems].every(Array.isArray)) throw new Error("Invalid game assets");
+            return {heroes,englishItems,russianItems};
+          })
+          .catch(error=>{ gameAssetsPromise=null; throw error; });
+        return gameAssetsPromise;
+      }
+      let abilityAssetsPromise;
+      const abilityOrderCache = new Map();
+      function loadAbilityAssets() {
+        if (abilityAssetsPromise) return abilityAssetsPromise;
+        abilityAssetsPromise = (async()=>{
+          const {heroes,englishItems,russianItems} = await loadGameAssets();
+          const byClass = new Map(englishItems.filter(item=>item.type==="ability").map(item=>[item.class_name,item]));
+          const russianById = new Map(russianItems.map(item=>[Number(item.id),item]));
+          return new Map(heroes.map(hero=>{
+            const abilities = ["signature1","signature2","signature3","signature4"]
+              .map(slot=>byClass.get(hero.items?.[slot]))
+              .filter(Boolean)
+              .map(item=>({
+                id:Number(item.id),
+                name:russianById.get(Number(item.id))?.name||item.name,
+                image:item.image_webp||item.image,
+                cooldown:Number(item.properties?.AbilityCooldown?.value)||0
+              }));
+            return [Number(hero.id),abilities];
+          }));
+        })().catch(error=>{ abilityAssetsPromise=null; throw error; });
+        return abilityAssetsPromise;
+      }
+      function loadAbilityOrder(heroId) {
+        if (abilityOrderCache.has(heroId)) return abilityOrderCache.get(heroId);
+        const request = fetch(`https://api.deadlock-api.com/v1/analytics/ability-order-stats?hero_id=${heroId}&min_matches=20`)
+          .then(response=>{if(!response.ok)throw new Error("Ability order unavailable");return response.json();})
+          .then(rows=>{
+            if (!Array.isArray(rows)) throw new Error("Invalid ability order");
+            const order = rows.sort((a,b)=>b.matches-a.matches).find(row=>Array.isArray(row.abilities)&&row.abilities.length);
+            if (!order) throw new Error("No ability order");
+            return order;
+          })
+          .catch(error=>{ abilityOrderCache.delete(heroId); throw error; });
+        abilityOrderCache.set(heroId,request);
+        return request;
+      }
+      let buildCache = new Map();
+      function loadBuilds(heroId) {
+        if (buildCache.has(heroId)) return buildCache.get(heroId);
+        const api = "https://api.deadlock-api.com";
+        const get = path => fetch(api+path).then(response=>{if(!response.ok) throw new Error("Builds unavailable");return response.json();});
+        const request = (async()=>{
+          const favorites = await get(`/v1/builds?hero_id=${heroId}&sort_by=favorites&sort_direction=desc&only_latest=true&limit=20`).catch(()=>[]);
+          let builds = [];
+          try {
+            const leaderboard = await get(`/v1/leaderboard/Europe/${heroId}`);
+            const ids = (leaderboard.entries||[]).flatMap(entry=>entry.possible_account_ids||[]).slice(0,60);
+            const usage = ids.length ? await get(`/v1/analytics/hero-build-stats/${heroId}?account_ids=${ids.join(",")}&bucket=no_bucket&min_matches=3`) : [];
+            const agg = new Map();
+            for (const row of usage) {
+              const a = agg.get(row.hero_build_id) || {m:0,w:0};
+              a.m += row.matches; a.w += row.wins;
+              agg.set(row.hero_build_id, a);
+            }
+            const top = [...agg].map(([id,a])=>({id,m:a.m,wr:a.w/Math.max(1,a.m),w:a.w})).sort((a,b)=>b.w-a.w).slice(0,5);
+            builds = (await Promise.all(top.map(t=>get(`/v1/builds/${heroId}/${t.id}`).then(d=>d.hero_build?{hero_build:d.hero_build,num_favorites:d.num_favorites,eu:{m:t.m,wr:Math.round(100*t.wr)}}:null).catch(()=>null)))).filter(Boolean);
+          } catch {}
+          if (!builds.length) builds = favorites.filter(b=>/[A-Za-z]{3}/.test(b.hero_build.name)).slice(0,6);
+          else if (favorites[0] && !builds.some(b=>b.hero_build.hero_build_id===favorites[0].hero_build.hero_build_id)) builds.push({hero_build:favorites[0].hero_build,num_favorites:favorites[0].num_favorites,community:true});
+          const seen = new Set();
+          builds = builds.filter(b=>{const name=b.hero_build.name.trim().toLowerCase(); if (seen.has(name)) return false; seen.add(name); return true;});
+          if (!builds.length) throw new Error("No builds");
+          return builds;
+        })().catch(error=>{ buildCache.delete(heroId); throw error; });
+        buildCache.set(heroId, request);
+        return request;
+      }
+      const buildStageNames = {early:"Ранняя игра", mid:"Средняя игра", late:"Поздняя игра"};
+      async function loadBuildPanel(film) {
+        const panel = $(".builds-panel"), tabs = $(".build-tabs", panel), stages = $(".build-stages", panel);
+        const meta = $(".builds-meta", panel), status = $(".build-status", panel);
+        const isCurrent = () => detailOpen && detail.dataset.hero === film.id;
+        tabs.replaceChildren(); stages.replaceChildren();
+        meta.textContent = ""; status.textContent = "ЗАГРУЗКА БИЛДОВ…";
+        try {
+          const [builds, {englishItems}] = await Promise.all([loadBuilds(film.gameId), loadGameAssets()]);
+          if (!isCurrent()) return;
+          const items = new Map(englishItems.filter(item=>item.type==="upgrade").map(item=>[Number(item.id),{name:item.name,img:item.shop_image_webp||item.shop_image||item.image_webp||item.image,cost:item.cost}]));
+          const show = index => {
+            const {hero_build:build, num_favorites:favorites, eu} = builds[index];
+            $$(".build-tab", tabs).forEach((tab,i)=>tab.classList.toggle("active", i===index));
+            stages.replaceChildren();
+            let stageIndex=0;
+            for (const category of build.details?.mod_categories||[]) {
+              const found = (category.mods||[]).map(m=>items.get(Number(m.ability_id))).filter(Boolean);
+              if (!found.length) continue;
+              const name = String(category.name||"");
+              const stage = /early/i.test(name) ? "early" : /mid/i.test(name) ? "mid" : /late/i.test(name) ? "late" : "";
+              const group = document.createElement("div"); group.className = "build-stage";
+              group.style.setProperty("--i",stageIndex++);
+              const title = document.createElement("b");
+              title.textContent = buildStageNames[stage] || name.replace(/^#Citadel_HeroBuilds_/i,"");
+              const row = document.createElement("div"); row.className = "build-items";
+              let chipIndex=0;
+              for (const item of found) {
+                const chip = document.createElement("span"); chip.className = "build-item";
+                chip.style.setProperty("--i",chipIndex++);
+                const img = document.createElement("img"); img.src = item.img; img.alt = ""; img.loading = "lazy";
+                const label = document.createElement("span"); label.textContent = item.name;
+                chip.append(img, label);
+                if (item.cost) { const cost = document.createElement("small"); cost.textContent = `$${item.cost}`; chip.append(cost); }
+                row.append(chip);
+              }
+              group.append(title, row);
+              stages.append(group);
+            }
+            const parts = [eu ? `ЕВРОПА · ${eu.m} МАТЧЕЙ · WR ${eu.wr}%` : "СООБЩЕСТВО"];
+            if (favorites) parts.push(`❤ ${favorites}`);
+            meta.textContent = parts.join(" · ");
+          };
+          builds.forEach((build,i)=>{
+            const tab = document.createElement("button");
+            tab.type = "button"; tab.className = "build-tab";
+            tab.style.setProperty("--i",i);
+            tab.append(build.hero_build.name.trim());
+            if (build.eu) { const wr = document.createElement("small"); wr.textContent = `WR ${build.eu.wr}%`; tab.append(wr); }
+            tab.addEventListener("click", () => {
+              show(i);
+              if (!reduced.matches) tab.animate([{scale:"1"},{scale:"0.92 1.06"},{scale:"1.02 0.99"},{scale:"1"}],{duration:360,easing:"cubic-bezier(.34,1.56,.64,1)"});
+            });
+            tabs.append(tab);
+          });
+          status.textContent = "";
+          show(0);
+        } catch {
+          if (isCurrent()) status.textContent = "БИЛДЫ НЕДОСТУПНЫ";
+        }
+      }
+      function winrateFor(heroId, tier) {
+        let matches = 0, wins = 0, total = 0;
+        for (const {rk, rows} of heroMeta.rankData) {
+          if (tier !== null && rk.tier !== tier) continue;
+          for (const row of rows) {
+            const m = Number(row.matches)||0;
+            total += m;
+            if (Number(row.hero_id)===heroId) { matches += m; wins += Number(row.wins)||0; }
+          }
+        }
+        return {matches, wins, total};
+      }
+      function renderWinrate(film) {
+        const {matches, wins, total} = winrateFor(film.gameId, selectedTier);
+        $(".rank-filter").value = selectedTier==null ? "" : String(selectedTier);
+        $$(".rank-bar", $(".rank-chart")).forEach(bar=>{
+          const selected=selectedTier!==null&&Number(bar.dataset.tier)===selectedTier;
+          bar.classList.toggle("selected",selected);
+          bar.setAttribute("aria-pressed",selected?"true":"false");
+        });
+        if (!matches) { $(".detail-meta").textContent = "СТАТИСТИКА НЕДОСТУПНА"; return; }
+        const count = matches>=1000 ? `${(matches/1000).toFixed(1)}k` : String(matches);
+        $(".detail-meta").textContent = `ВИНРЕЙТ ${Math.round(wins/matches*100)}% · ПИКРЕЙТ ${(matches/(total/12)*100).toFixed(1)}% · ${count} МАТЧЕЙ`;
+      }
+      function renderRankChart(film, rankData) {
+        const chart=$(".rank-chart"), status=$(".rank-chart-status"), items=[];
+        chart.replaceChildren();
+        for (const {rk,rows} of rankData) {
+          const row=rows.find(x=>Number(x.hero_id)===film.gameId);
+          if (row?.matches) items.push({rk,row,wr:row.wins/row.matches*100});
+        }
+        if (!items.length) { status.textContent="НЕТ ДАННЫХ ПО РАНГАМ"; return; }
+        const min=Math.min(...items.map(x=>x.wr)), max=Math.max(...items.map(x=>x.wr));
+        const lo=Math.min(46,Math.floor(min-2)), hi=Math.max(56,Math.ceil(max+1));
+        chart.style.setProperty("--p50",`${Math.max(0,Math.min(100,(50-lo)/(hi-lo)*100))}%`);
+        status.textContent=`${items.length} РАНГОВ · С НАЧАЛА ТЕКУЩЕГО ПАТЧА`;
+        chart.setAttribute("aria-label",`Винрейт ${film.title} по ранговым матчам`);
+        for (let i=0;i<items.length;i++) {
+          const {rk,row,wr}=items[i];
+          const rounded=Math.round(wr), tone=rounded>50?"good":rounded<50?"bad":"mid";
+          const button=document.createElement("button");
+          button.type="button"; button.className="rank-bar"; button.dataset.tier=rk.tier;
+          button.style.setProperty("--i",i);
+          button.title=`${rk.name}: винрейт ${rounded}% · ${row.matches.toLocaleString("ru-RU")} матчей · нажмите для фильтра`;
+          button.setAttribute("aria-label",button.title);
+          button.setAttribute("aria-pressed",selectedTier===rk.tier?"true":"false");
+          button.classList.toggle("selected",selectedTier===rk.tier);
+          const value=document.createElement("span"); value.className=`rank-bar-value ${tone}`; value.textContent=`${rounded}%`;
+          const track=document.createElement("span"); track.className="rank-track";
+          const fill=document.createElement("i"); fill.className=`rank-bar-fill ${tone}`;
+          fill.style.height=`${Math.max(4,Math.min(100,(wr-lo)/(hi-lo)*100))}%`;
+          const mid=document.createElement("i"); mid.className="rank-bar-mid";
+          track.append(fill,mid);
+          const icon=document.createElement("img"); icon.className="rank-bar-icon"; icon.alt=""; icon.loading="lazy";
+          const images=rk.images||{}; icon.src=images.small_webp||images.small||images.large_webp||images.large||images.chalk_webp||images.chalk||"";
+          const name=document.createElement("span"); name.className="rank-bar-name"; name.textContent=rk.name;
+          const matches=document.createElement("span"); matches.className="rank-bar-matches";
+          matches.textContent=row.matches>=1000?`${(row.matches/1000).toFixed(1)}k`:String(row.matches);
+          button.append(value,track,icon,name,matches);
+          button.addEventListener("click",()=>{
+            selectedTier=selectedTier===rk.tier?null:rk.tier;
+            if (!reduced.matches) button.animate([{scale:"1"},{scale:"0.9 1.06"},{scale:"1.03 0.98"},{scale:"1"}],{duration:360,easing:"cubic-bezier(.34,1.56,.64,1)"});
+            renderWinrate(film);
+          });
+          chart.append(button);
+        }
+      }
+      function fillRankFilter(rankData) {
+        const select = $(".rank-filter");
+        select.replaceChildren(new Option("Все ранги", ""), ...rankData.map(({rk}) => new Option(rk.name, String(rk.tier))));
+        select.value = selectedTier==null ? "" : String(selectedTier);
+      }
+      let statsOpen = false;
+      function renderAllStats(meta) {
+        const head=$("#stats-head"), body=$("#stats-body"), status=$("#stats-status");
+        const ranks=meta.rankData.filter(({rows})=>rows.some(row=>Number(row.matches)>0));
+        const rankMaps=ranks.map(({rk,rows})=>({rk,byHero:new Map(rows.map(row=>[Number(row.hero_id),row]))}));
+        const totals=new Map();
+        let allPicks=0;
+        for (const {byHero} of rankMaps) for (const [id,row] of byHero) {
+          const matches=Number(row.matches)||0;
+          allPicks+=matches;
+          const total=totals.get(id)||{matches:0,wins:0};
+          total.matches+=matches; total.wins+=Number(row.wins)||0;
+          totals.set(id,total);
+        }
+        head.replaceChildren();
+        body.replaceChildren();
+        const addHead=(text,title)=>{const th=document.createElement("th");th.textContent=text;th.title=title;head.append(th);};
+        addHead("ГЕРОЙ","Открыть профиль героя");
+        addHead("WR","Общий винрейт");
+        addHead("PICK","Пикрейт среди всех рангов");
+        for (const {rk} of rankMaps) addHead(rk.name,`Винрейт на ранге ${rk.name}`);
+        const compact=n=>n>=1000000?`${(n/1000000).toFixed(1)}M`:n>=1000?`${(n/1000).toFixed(1)}k`:String(n);
+        for (const film of films) {
+          const total=totals.get(film.gameId)||{matches:0,wins:0};
+          const tr=document.createElement("tr"), nameCell=document.createElement("td");
+          const hero=document.createElement("button"); hero.type="button"; hero.className="stats-hero"; hero.textContent=film.title;
+          const localized=meta.heroInfo.get(film.gameId)?.name;
+          if (localized && localized!==film.title) { const small=document.createElement("small"); small.textContent=localized; hero.append(small); }
+          hero.addEventListener("click",()=>{
+            const index=films.indexOf(film), current=Math.round(T), currentFilm=mod(current,count);
+            let diff=mod(index-currentFilm,count); if (diff>count/2) diff-=count;
+            prefetchModel(film);
+            closeStatistics(); T=current+diff; s=T; render(0); openDetail();
+          });
+          nameCell.append(hero); tr.append(nameCell);
+          const wr=total.matches?total.wins/total.matches*100:null;
+          const pick=total.matches?total.matches/Math.max(1,allPicks/12)*100:null;
+          const overall=document.createElement("td"); overall.className=`overall ${wr===null?"no-data":wr>50?"good":wr<50?"bad":""}`;
+          overall.textContent=wr===null?"—":`${Math.round(wr)}%`;
+          overall.title=total.matches?`${total.wins.toLocaleString("ru-RU")} побед · ${total.matches.toLocaleString("ru-RU")} матчей`:"Нет матчей";
+          const pickCell=document.createElement("td"); pickCell.className=pick===null?"no-data":"overall";
+          pickCell.textContent=pick===null?"—":`${pick.toFixed(1)}%`;
+          tr.append(overall,pickCell);
+          for (const {rk,byHero} of rankMaps) {
+            const row=byHero.get(film.gameId), cell=document.createElement("td");
+            if (!row?.matches) { cell.className="no-data"; cell.textContent="—"; }
+            else {
+              const rate=Number(row.wins)/Number(row.matches)*100, rounded=Math.round(rate);
+              cell.className=rounded>50?"good":rounded<50?"bad":"";
+              cell.textContent=`${rounded}%`;
+              cell.title=`${rk.name}: ${rounded}% · ${compact(Number(row.matches))} матчей`;
+            }
+            tr.append(cell);
+          }
+          body.append(tr);
+        }
+        status.textContent=`${films.length} ГЕРОЕВ · ${ranks.length} РАНГОВ · ВСЕ ДАННЫЕ С НАЧАЛА ТЕКУЩЕГО ПАТЧА`;
+      }
+      async function loadStatistics() {
+        const status=$("#stats-status"), head=$("#stats-head"), body=$("#stats-body");
+        status.textContent="ЗАГРУЗКА СТАТИСТИКИ…"; head.replaceChildren(); body.replaceChildren();
+        try {
+          const meta=await loadHeroMeta();
+          if (statsOpen) renderAllStats(meta);
+        } catch {
+          if (!statsOpen) return;
+          status.replaceChildren(document.createTextNode("НЕ УДАЛОСЬ ЗАГРУЗИТЬ СТАТИСТИКУ. "));
+          const retry=document.createElement("button"); retry.type="button"; retry.className="rank-filter"; retry.textContent="ПОВТОРИТЬ";
+          retry.addEventListener("click",loadStatistics); status.append(retry);
+        }
+      }
+      function openStatistics() {
+        statsOpen=true;
+        $("#stats-view").setAttribute("aria-hidden","false");
+        loadStatistics();
+      }
+      function closeStatistics() {
+        statsOpen=false;
+        $("#stats-view").setAttribute("aria-hidden","true");
+      }
+      function renderAbilityPanel(abilities,order,status="") {
+        const panel=$(".abilities-panel");
+        const cards=$(".ability-cards",panel), grid=$(".ability-order",panel);
+        const meta=$(".abilities-meta",panel), state=$(".ability-status",panel);
+        cards.replaceChildren();
+        grid.replaceChildren();
+        state.textContent=status;
+        if (!abilities.length) {
+          meta.textContent="РАСКАЧКА НЕДОСТУПНА";
+          return;
+        }
+        const positions=new Map(abilities.map(ability=>[ability.id,{unlock:0,upgrades:[]}]));
+        const seen=new Set(), upgradeCounts=new Map();
+        let step=0, recommended=null;
+        for (const rawId of order?.abilities||[]) {
+          const id=Number(rawId), position=positions.get(id);
+          if (!position) continue;
+          if (!seen.has(id)) {
+            seen.add(id);
+            position.unlock=++step;
+            continue;
+          }
+          const tier=upgradeCounts.get(id)||0;
+          if (tier>=3) continue;
+          upgradeCounts.set(id,tier+1);
+          position.upgrades[tier]=++step;
+          if (tier===2&&recommended===null) recommended=id;
+        }
+        if (recommended===null&&order) {
+          let bestCount=-1;
+          for (const ability of abilities) {
+            const count=upgradeCounts.get(ability.id)||0;
+            if (count>bestCount) { bestCount=count; recommended=ability.id; }
+          }
+        }
+        if (order) {
+          const wins=Number(order.wins)||0, losses=Number(order.losses)||0;
+          const matches=wins+losses;
+          const wr=matches?Math.round(wins/matches*100):0;
+          meta.textContent=`ПО СТАТИСТИКЕ · ${matches.toLocaleString("ru-RU")} МАТЧЕЙ · WR ${wr}%`;
+        } else meta.textContent="ПО СТАТИСТИКЕ";
+        for (let i=0;i<abilities.length;i++) {
+          const ability=abilities[i];
+          const card=document.createElement("div");
+          card.className="ability-card";
+          card.style.setProperty("--i",i);
+          const icon=document.createElement("span");
+          icon.className="ability-icon";
+          const image=document.createElement("img");
+          image.src=ability.image;
+          image.alt="";
+          image.loading="lazy";
+          icon.append(image);
+          card.append(icon);
+          if (ability.id===recommended) {
+            const badge=document.createElement("span");
+            badge.className="ability-recommended";
+            badge.textContent="РЕКОМЕНДУЕТСЯ";
+            card.append(badge);
+          }
+          const name=document.createElement("span");
+          name.className="ability-name";
+          name.textContent=ability.name;
+          card.append(name);
+          const cooldown=document.createElement("span");
+          cooldown.className="ability-cooldown";
+          cooldown.textContent=ability.cooldown?`КД ${ability.cooldown} с`:"ПАССИВНАЯ";
+          card.append(cooldown);
+          cards.append(card);
+
+          const row=document.createElement("div");
+          row.className="ability-order-row";
+          row.style.setProperty("--i",i);
+          const rowImage=document.createElement("img");
+          rowImage.className="ability-row-icon";
+          rowImage.src=ability.image;
+          rowImage.alt=ability.name;
+          row.append(rowImage);
+          const slots=document.createElement("div");
+          slots.className="ability-steps";
+          const position=positions.get(ability.id);
+          for (let column=1;column<=16;column++) {
+            const cell=document.createElement("span");
+            cell.className="ability-step";
+            let unlock=position.unlock===column, tier=position.upgrades.indexOf(column)+1;
+            if (unlock||tier) {
+              const marker=document.createElement("span");
+              marker.className=`ability-marker${unlock?" unlock":""}`;
+              const label=document.createElement("span");
+              label.textContent=unlock?"":String([1,2,5][tier-1]||5);
+              marker.append(label);
+              cell.title=`Шаг ${column}: ${unlock?"открытие":"улучшение "+label.textContent} — ${ability.name}`;
+              cell.append(marker);
+            }
+            slots.append(cell);
+          }
+          row.append(slots);
+          grid.append(row);
+        }
+      }
+      const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+      const canHover = matchMedia("(hover: hover) and (pointer: fine)");
+      const stage = $("#stage"), shelf = $("#shelf"), timeline = $("#timeline");
+      const detail = $(".detail"), viewBuild = $("#view-build");
+      const kanjiLeft = $(".kanji.left"), kanjiRight = $(".kanji.right"), floorShadow = $("#floor-shadow");
+      const timelineShown = timeline.offsetParent !== null;
+      const captions = [$(".capline.title"), $(".capline.subtitle"), $(".capline.rule"), $(".capline.year")];
+      const tapeNodes = [];
+      const count = films.length, ring = count*3, halfRing = ring/2;
+      let W = innerWidth, H = 0, ws = 0, d = 0, gap = 0, U = 0, P = 1400, XS = [];
+      let s = count, T = count, last = performance.now(), active = -1;
+      let sVel = 0, bgLag = s, lastBgOff = 0;
+      let lastKeyAt = 0, dragVX = 0, dragSampleX = 0, dragSampleAt = 0, lastInputAt = performance.now();
+      let hoverV = -1, pointerX = W/2, pointerY = innerHeight/2, hasPointer = false, pointerDirty = false, tiltX = 0, tiltY = 0;
+      let timelineX = (52-40)/20, targetTimelineX = timelineX;
+      let dragging = false, dragged = false, dragX = 0, dragT = 0, suppressClickUntil = 0;
+      let wheelTimer = 0, detailOpen = false, animations = [], rafId = 0;
+      let modelSlot, modelViewer, modelPoster, modelMissing, modelTape = -1, modelHero = "", modelViewerModule, posterTimer = 0;
+      const modelPosterCache = new Map(), modelPreloads = new Map();
+
+      function scheduleFrame() {
+        if (!rafId && !detailOpen) rafId = requestAnimationFrame(frame);
+      }
+      function setArt(el, film) {
+        const hue = (film.gameId*47)%360;
+        el.style.backgroundImage = `linear-gradient(150deg,hsl(${hue} 40% 24%),#0D1117 76%)`;
+      }
+      function makeTapes() {
+        for (let v=0; v<ring; v++) {
+          const film = films[v%count];
+          const tape = document.createElement("div");
+          tape.className = "tape";
+          tape.dataset.v = v;
+          tape.dataset.film = film.id;
+          const cover = document.createElement("div");
+          cover.className = "face cv";
+          setArt(cover, film);
+          cover.dataset.title = film.title;
+          const back = document.createElement("div");
+          back.className = "face cv-back";
+          setArt(back, film);
+          back.dataset.title = film.title;
+          tape.append(cover,back);
+          stage.append(tape);
+          tapeNodes.push({el:tape, cover, back, v, lift:0});
+        }
+      }
+      function makeModelSlot() {
+        modelSlot = document.createElement("div");
+        modelSlot.className = "hero-model-slot";
+        modelViewer = document.createElement("model-viewer");
+        modelViewer.setAttribute("camera-controls","");
+        modelViewer.setAttribute("camera-orbit","0deg 75deg auto");
+        modelViewer.setAttribute("interaction-prompt","none");
+        modelViewer.setAttribute("loading","eager");
+        modelViewer.setAttribute("draco-decoder-location","vendor/draco/");
+        modelPoster = document.createElement("img");
+        modelPoster.className = "hero-model-poster";
+        modelPoster.alt = "";
+        modelPoster.hidden = true;
+        modelMissing = document.createElement("span");
+        modelMissing.className = "hero-model-missing";
+        modelSlot.append(modelViewer,modelPoster,modelMissing);
+        modelViewer.addEventListener("load",()=>{
+          const hero=modelViewer.dataset.hero;
+          if (!hero || modelViewer.getAttribute("src")!==films.find(f=>f.id===hero)?.model) return;
+          if (detailOpen) {
+            if (detail.dataset.hero===hero) modelViewer.style.visibility="";
+            return;
+          }
+          if (modelHero!==hero || !modelViewer.isConnected) return;
+          modelViewer.style.visibility="";
+          scheduleModelFreeze();
+        });
+      }
+      function cachedModelPoster(heroId) {
+        if (modelPosterCache.has(heroId)) return modelPosterCache.get(heroId);
+        try {
+          const image=localStorage.getItem(`deadlock-model-poster-v1-${heroId}`);
+          if (image?.startsWith("data:image/")) { modelPosterCache.set(heroId,image); return image; }
+        } catch {}
+        return "";
+      }
+      function cancelPosterJob() {
+        if (posterTimer) { clearTimeout(posterTimer); posterTimer=0; }
+      }
+      function prefetchModel(film) {
+        if (!film.model || modelPreloads.has(film.id) || modelViewer.getAttribute("src")===film.model) return;
+        const request=fetch(film.model,{cache:"force-cache",priority:"low"})
+          .then(response=>{if(!response.ok)throw new Error("Model unavailable");return response.arrayBuffer();})
+          .catch(()=>modelPreloads.delete(film.id));
+        modelPreloads.set(film.id,request);
+      }
+      function loadModel(film) {
+        if (!film.model) return;
+        modelViewerModule ||= import("./vendor/model-viewer.min.js").catch(()=>{});
+        modelViewer.dataset.hero=film.id;
+        if (!modelViewer.isConnected) modelSlot.insertBefore(modelViewer,modelPoster);
+        if (modelViewer.getAttribute("src")!==film.model) {
+          modelViewer.style.visibility="hidden";
+          modelViewer.setAttribute("src",film.model);
+        } else if (modelViewer.loaded) {
+          modelViewer.style.visibility=detailOpen?"":"hidden";
+        }
+      }
+      function freezeModel(src,hero) {
+        if (detailOpen || hero!==modelHero || !modelViewer.isConnected || !modelViewer.loaded || !src || modelViewer.getAttribute("src")!==src) return;
+        try {
+          const snapshot=modelViewer.toDataURL("image/webp",.85);
+          if (!snapshot.startsWith("data:image/")) return;
+          modelPosterCache.set(hero,snapshot);
+          try { localStorage.setItem(`deadlock-model-poster-v1-${hero}`,snapshot); } catch {}
+          if (modelHero===hero) { modelPoster.src=snapshot; modelPoster.hidden=false; }
+          modelViewer.removeAttribute("camera-controls");
+          modelViewer.style.pointerEvents="none";
+          modelViewer.style.visibility="hidden";
+          modelViewer.remove();
+        } catch {}
+      }
+      function scheduleModelFreeze() {
+        if (detailOpen || !modelViewer.isConnected) return;
+        const src=modelViewer.getAttribute("src"), hero=modelViewer.dataset.hero;
+        const run=()=>freezeModel(src,hero);
+        if (window.requestIdleCallback) requestIdleCallback(run,{timeout:1200});
+        else setTimeout(run,120);
+      }
+      function setModel(film, loadDelay = 0) {
+        cancelPosterJob();
+        modelViewer.setAttribute("alt",`${film.title} 3D model`);
+        modelViewer.setAttribute("camera-orbit","0deg 75deg auto");
+        viewBuild.setAttribute("aria-label",`View ${film.title} build`);
+        modelViewer.toggleAttribute("hidden",!film.model);
+        modelMissing.hidden = !!film.model;
+        modelMissing.textContent = film.model ? "" : "3D MODEL NOT AVAILABLE";
+        const poster=film.model?cachedModelPoster(film.id):"";
+        modelPoster.hidden=!poster;
+        if (poster) modelPoster.src=poster;
+        else modelPoster.removeAttribute("src");
+        if (!detailOpen) {
+          modelViewer.removeAttribute("camera-controls");
+          modelViewer.style.pointerEvents="none";
+          modelViewer.style.visibility="hidden";
+          if (modelViewer.isConnected) modelViewer.remove();
+          if (!film.model || poster) return;
+          const attempt=()=>{
+            posterTimer=0;
+            if (detailOpen || modelHero!==film.id || modelTape!==activeTape()?.v || cachedModelPoster(film.id)) return;
+            if (document.visibilityState!=="visible" || performance.now()-lastInputAt<2000) {
+              posterTimer=setTimeout(attempt,600);
+              return;
+            }
+            const start=()=>{
+              if (detailOpen || modelHero!==film.id || modelTape!==activeTape()?.v || cachedModelPoster(film.id)) return;
+              if (performance.now()-lastInputAt<1200) { posterTimer=setTimeout(attempt,600); return; }
+              loadModel(film);
+            };
+            if (window.requestIdleCallback) requestIdleCallback(start,{timeout:1000});
+            else posterTimer=setTimeout(start,80);
+          };
+          posterTimer=setTimeout(attempt,1200);
+          return;
+        }
+        if (!film.model) {
+          modelViewer.removeAttribute("src");
+          modelViewer.remove();
+          return;
+        }
+        modelViewer.setAttribute("camera-controls","");
+        modelViewer.style.pointerEvents="auto";
+        if (loadDelay > 0) {
+          modelViewer.style.visibility = "hidden";
+          const load=()=>{
+            posterTimer = 0;
+            if (!detailOpen || detail.dataset.hero !== film.id) return;
+            if (performance.now()-lastInputAt < 700) { posterTimer = setTimeout(load, 300); return; }
+            loadModel(film);
+          };
+          posterTimer = setTimeout(load, loadDelay);
+        } else loadModel(film);
+      }
+      function updateModel() {
+        if (dragging || Math.abs(T-s)>.3) return;
+        const tape = activeTape();
+        if (!tape) return;
+        const film = films[mod(Math.round(s),count)];
+        if (tape.v===modelTape && film.id===modelHero) return;
+        modelTape = tape.v;
+        modelHero = film.id;
+        setModel(film);
+        if (!detailOpen) tape.cover.append(modelSlot);
+      }
+      function setGeometry() {
+        if (hasPointer) pointerDirty = true;
+        W = innerWidth;
+        const probe = document.createElement("div");
+        probe.style.cssText = "position:fixed;visibility:hidden;height:var(--tape-h);width:0";
+        document.body.append(probe);
+        H = probe.getBoundingClientRect().height;
+        probe.remove();
+        ws = H*142/840; d = H*474/900; gap = H*.035;
+        U = H*(W < 768 ? 1.05 : 1.3);
+        document.documentElement.style.setProperty("--spine-w", `${ws}px`);
+        document.documentElement.style.setProperty("--cover-d", `${d}px`);
+        const cy = innerHeight*(W < 768 ? .43 : .41);
+        shelf.style.top = `${cy-H/2-50}px`;
+        shelf.style.height = `${H+100}px`;
+        floorShadow.style.cssText = `top:${cy+H*.47}px;width:min(96vw,${H*3.6}px);height:${H*.26}px;left:50%;transform:translateX(-50%)`;
+        lastBgOff = 0;
+        $("#caption").style.top = `${cy+H/2+innerHeight*.042}px`;
+        const titleTop = cy+H/2+innerHeight*.042;
+        const titleHeight = W < 768 ? 32 : Math.max(35, Math.min(52, W*.04));
+        $$(".arrow").forEach(a => {
+          a.style.top = `${titleTop+(titleHeight-44)/2}px`;
+          if (a.classList.contains("prev")) a.style.left = `calc(50% - min(19vw, 250px) - 22px)`;
+          else a.style.left = `calc(50% + min(19vw, 250px) - 22px)`;
+        });
+        const max = U*3, steps = Math.ceil(max/2);
+        XS = new Array(steps+1); XS[0] = 0;
+        for (let i=1; i<=steps; i++) {
+          const u = (i-1)*2;
+          XS[i] = XS[i-1] + 2/(1+Math.pow(u/U,1.6));
+        }
+        scheduleFrame();
+      }
+      function arcB(r) {
+        if (Math.abs(r) < 1) return (r + Math.sin(Math.PI*r)/Math.PI)/2;
+        return Math.sign(r)*.5;
+      }
+      function arcF(r) { return r*(ws+gap) + (d-ws+1.4*gap)*arcB(r); }
+      function screenScale(u) { return 1/(1+Math.pow(Math.abs(u)/U,1.6)); }
+      function screenX(u) {
+        const sign = Math.sign(u), idx = Math.abs(u)/2, lo = Math.floor(idx), f = idx-lo;
+        if (lo >= XS.length-1) return sign*XS[XS.length-1];
+        return sign*(XS[lo] + (XS[lo+1]-XS[lo])*f);
+      }
+      function setCaption(film, dir=1, instant=false) {
+        const values = [
+          film.title,
+          `${film.role} / ${film.tagline}`,
+          "",
+          film.win==null ? "LIVE STATS — OPEN HERO BUILD" : film.pick ? `WR ${film.win}% — PICK ${film.pick.toFixed(1)}%` : `${film.win}% WIN RATE — LIVE META`
+        ];
+        captions.forEach((row,i) => {
+          const previous = $$(".caption-value",row);
+          const old = previous.at(-1);
+          previous.slice(0,-1).forEach(node=>{
+            node.getAnimations().forEach(animation=>animation.cancel());
+            node.remove();
+          });
+          const next = document.createElement("span");
+          next.className = "caption-value";
+          if (i === 2) next.setAttribute("aria-hidden", "true");
+          else next.textContent = values[i];
+          row.append(next);
+          if (old && !instant && !reduced.matches) {
+            const from = getComputedStyle(old).transform;
+            old.getAnimations().forEach(animation=>animation.cancel());
+            const out = old.animate([{transform:from},{transform:`translateY(${-dir*105}%)`}], {duration:300,easing:"cubic-bezier(.4,0,1,1)",fill:"both"});
+            out.onfinish = () => old.remove();
+            next.animate([{transform:`translateY(${dir*105}%)`},{transform:"translateY(0)"}], {duration:560,delay:60+i*38,easing:"cubic-bezier(.2,.8,.2,1)",fill:"backwards"});
+          } else {
+            if (old) old.remove();
+            next.style.transform = "translateY(0)";
+          }
+        });
+      }
+      function landCenter(tape) {
+        if (reduced.matches || !tape) return;
+        for (const face of [tape.cover, tape.back]) {
+          face.getAnimations().forEach(a=>{ if (a.id==="land") a.cancel(); });
+          face.animate(
+            [{scale:"1.075 0.925"},{scale:"0.975 1.03"},{scale:"1.012 0.994"},{scale:"1 1"}],
+            {id:"land",duration:520,easing:"cubic-bezier(.2,.8,.2,1)"}
+          );
+        }
+      }
+      function updateCaption() {
+        const index = mod(Math.round(s), count);
+        if (index !== active) {
+          const dir = Math.sign(T-s) || 1;
+          active = index;
+          setCaption(films[index], dir);
+          if (Math.abs(T-s) < .6) landCenter(activeTape());
+        }
+      }
+      function buildTimeline() {
+        const ticks = $("#timeline-ticks");
+        for (let year=40; year<=60; year++) {
+          const major = year%5===0;
+          const x = (year-40)/20*100;
+          const tick = document.createElement("i");
+          tick.className = `tick${major?" major":""}`;
+          tick.style.left = `${x}%`;
+          ticks.append(tick);
+          if (major) {
+            const label = document.createElement("span");
+            label.className = `year-label${year===40?" first":""}${year===60?" last":""}`;
+            label.textContent = `${year}%`;
+            label.style.left = `${x}%`;
+            if (year!==40 && year!==60 && (year/5)%2===0) label.dataset.hideMobile = "true";
+            ticks.append(label);
+          }
+        }
+      }
+      function targetYear() {
+        const f = Math.floor(s), frac = s-f;
+        const y0 = films[mod(f,count)].win ?? 50, y1 = films[mod(f+1,count)].win ?? 50;
+        return y0+(y1-y0)*frac;
+      }
+      function updateTimeline(dt) {
+        if (!timelineShown) return;
+        const year = targetYear();
+        targetTimelineX = clamp((year-40)/20, 0, 1);
+        const target = targetTimelineX;
+        if (Math.abs(target-timelineX)*35 > 6) timelineX = target;
+        else timelineX += (target-timelineX)*(1-Math.exp(-14*dt));
+      $("#timeline-dot").style.left = `${timelineX*100}%`;
+      timeline.setAttribute("aria-valuenow", Math.round(40+timelineX*20));
+      const film = films[mod(Math.round(s),count)];
+      timeline.setAttribute("aria-valuetext",film.win==null?"Статистика недоступна":`${film.win}% WR`);
+      }
+      function activeTape() {
+        const v = mod(Math.round(s),ring);
+        return tapeNodes[v];
+      }
+      function tapeAtPoint(x,y) {
+        let hit=null, front=-Infinity;
+        for (const tape of tapeNodes) {
+          if (!tape.hw || Math.abs(x-tape.hx) > tape.hw || Math.abs(y-tape.hy) > tape.hh) continue;
+          const depth = tape.zi ?? 0;
+          if (depth >= front) { front = depth; hit = tape; }
+        }
+        return hit;
+      }
+      function render(dt) {
+        if (detailOpen) {
+          hoverV = -1;
+          pointerDirty = false;
+          viewBuild.classList.remove("visible");
+          return false;
+        }
+        const cy = innerHeight*(W < 768 ? .43 : .41);
+        const settled = Math.abs(T-s)<.3 && Math.abs(sVel)<.05;
+        const overCover = settled && Math.abs(pointerX-W/2)<.55*d && Math.abs(pointerY-cy)<.55*H;
+        const targetTY = overCover ? (pointerX-W/2)/(.55*d)*8 : (pointerX-W/2)/W*4;
+        const targetTX = overCover ? -(pointerY-cy)/(H/2)*5 : 0;
+        const easeTilt = 1-Math.exp(-7*dt);
+        tiltY += (targetTY-tiltY)*easeTilt;
+        tiltX += (targetTX-tiltX)*easeTilt;
+        let moving = dragging || Math.abs(targetTY-tiltY)>.01 || Math.abs(targetTX-tiltX)>.01;
+        const prevS = s;
+        if (reduced.matches) {
+          s = T; sVel = 0;
+        } else if (dragging) {
+          sVel += ((T-s)*200 - sVel*24)*dt;
+          s += sVel*dt;
+          if (Math.abs(T-s)<.001 && Math.abs(sVel)<.02) { s = T; sVel = 0; }
+        } else {
+          const c = Math.abs(T-s) > 2.5 ? 26 : 14.5;
+          sVel += ((T-s)*120 - sVel*c)*dt;
+          s += sVel*dt;
+          if (Math.abs(T-s)<.002 && Math.abs(sVel)<.03) { s = T; sVel = 0; }
+        }
+        const deltaS = s - prevS;
+        if (s > 4 || s < -4) {
+          const shift = Math.trunc(s/count)*count;
+          s -= shift; T -= shift; bgLag -= shift;
+        }
+        const vel = dt > 0 ? deltaS/dt : 0;
+        bgLag += (s-bgLag)*(1-Math.exp(-5.2*dt));
+        if (Math.abs(s-bgLag)<.015) bgLag = s;
+        if (dragging || Math.abs(T-s)>.0005 || Math.abs(sVel)>.001 || Math.abs(s-bgLag)>.001) moving = true;
+        let deformed = false;
+        for (const tape of tapeNodes) {
+          const r0 = mod(tape.v-s+halfRing,ring)-halfRing;
+          const r = r0;
+          const u = arcF(r);
+          const off = Math.abs(u)>U*1.95;
+          if (off !== !!tape.hidden) { tape.hidden = off; tape.el.style.display = off ? "none" : ""; tape.hw = 0; }
+          if (off) continue;
+          const o = smoothstep(Math.max(0,1-Math.abs(r)));
+          const sc = screenScale(u), k=1/sc;
+          const isHover = hoverV===tape.v && Math.abs(r)>.5 && !reduced.matches;
+          tape.lift += ((isHover?1:0)-tape.lift)*(reduced.matches?1:1-Math.exp(-12*dt));
+          if (Math.abs((isHover?1:0)-tape.lift)>.001) moving = true;
+          const z = P*(1-k)+o*H*.1;
+          const x = screenX(u)*k;
+          const y = (H*.5*(1-sc)*.42+o*H*.012-tape.lift*H*.05)*k;
+          const ry = Math.sign(u)*Math.min(1,Math.abs(u)/U)*26*(1-o)-90*o+tiltY*o;
+          const rx = tiltX*o;
+          const stretch = !reduced.matches && o>.05 && Math.abs(r)<1.6 ? clamp(Math.abs(vel)*.0085,0,.08) : 0;
+          const sx = 1+stretch, sy = 1-stretch*.55;
+          if (Math.abs((tape.sx??1)-sx)>.0015 || Math.abs((tape.sy??1)-sy)>.0015) {
+            tape.sx = sx; tape.sy = sy;
+            tape.el.style.setProperty("--sx",sx.toFixed(3));
+            tape.el.style.setProperty("--sy",sy.toFixed(3));
+          }
+          if (Math.abs((tape.sx??1)-1)>.0015) deformed = true;
+          tape.el.style.transform = `translate3d(${x}px,${y}px,${z}px) rotateX(${rx}deg) rotateY(${ry}deg)`;
+          tape.hx = W/2 + screenX(u);
+          tape.hy = cy + H*.5*(1-sc)*.42 + o*H*.012 - tape.lift*H*.05;
+          tape.hw = d*sc*Math.abs(Math.sin(ry*Math.PI/180))/2 + 3;
+          tape.hh = H*sc/2;
+          const zi = Math.round(3000+z);
+          if (tape.zi !== zi) { tape.zi = zi; tape.el.style.zIndex = zi; }
+          const shade = (1-o)*.82;
+          if (Math.abs((tape.shade ?? -1)-shade) > .004) {
+            tape.shade = shade;
+            const shadeText = shade.toFixed(3);
+            tape.cover.style.setProperty("--shade",shadeText);
+            tape.back.style.setProperty("--shade",shadeText);
+          }
+        }
+        if (deformed) moving = true;
+        const bgOff = clamp(s-bgLag,-2.2,2.2);
+        if (Math.abs(bgOff-lastBgOff)>.002) {
+          lastBgOff = bgOff;
+          kanjiLeft.style.transform = `translate3d(0,${(bgOff*22).toFixed(2)}px,0)`;
+          kanjiRight.style.transform = `translate3d(0,${(-bgOff*16).toFixed(2)}px,0)`;
+          floorShadow.style.transform = `translateX(-50%) scaleX(${(1+Math.min(.1,Math.abs(bgOff)*.035)).toFixed(3)})`;
+        }
+        updateCaption();
+        updateModel();
+        if (timelineShown) updateTimeline(dt);
+        const hoverLocked = !canHover.matches || !hasPointer || dragging || Math.abs(T-s)>.02 || Math.abs(sVel)>.02;
+        if (hoverLocked) {
+          if (hoverV !== -1) { hoverV = -1; moving = true; }
+          if (canHover.matches && hasPointer) pointerDirty = true;
+          viewBuild.classList.remove("visible");
+        } else if (pointerDirty) {
+          const previousHover = hoverV;
+          hoverV = tapeAtPoint(pointerX,pointerY)?.v ?? -1;
+          pointerDirty = false;
+          if (hoverV !== previousHover) moving = true;
+          if (hoverV >= 0) {
+            const tape = tapeNodes[hoverV];
+            const film = films[hoverV%count];
+            viewBuild.setAttribute("aria-label",`View ${film.title} build`);
+            viewBuild.style.left = `${tape.hx}px`;
+            viewBuild.style.top = `${tape.hy}px`;
+            viewBuild.classList.add("visible");
+          } else viewBuild.classList.remove("visible");
+        }
+        return moving || (timelineShown && Math.abs(targetTimelineX-timelineX)>.001);
+      }
+      function frame(now) {
+        rafId = 0;
+        const dt = Math.min(.05,Math.max(0,(now-last)/1000));
+        last = now;
+        if (render(dt)) scheduleFrame();
+      }
+      function goStep(amount) {
+        prefetchModel(films[mod(Math.round(T)+amount,count)]);
+        T = Math.round(T)+amount;
+        scheduleFrame();
+      }
+      function setDetailFilm(film) {
+        detail.dataset.hero = film.id;
+        $(".detail-subtitle").textContent = "ЗАГРУЗКА ИНФОРМАЦИИ…";
+        $(".detail-title").textContent = film.title;
+        $(".detail-meta").textContent = "ЗАГРУЗКА СТАТИСТИКИ…";
+        $(".rank-chart").replaceChildren();
+        $(".rank-chart-status").textContent = "ЗАГРУЗКА СТАТИСТИКИ…";
+        $(".detail-synopsis").textContent = "ЗАГРУЗКА ИНФОРМАЦИИ…";
+        $(".detail-credit").textContent = film.id==="abrams"
+          ? "RAID BOSS ABRAMS · BUILD #925812 · EUROPE"
+          : film.model ? "3D MODEL · DEADLOCK HERO" : "3D MODEL NOT AVAILABLE";
+        const source = $(".asset-source");
+        source.href = film.source||"#";
+        source.hidden = !film.source;
+        $(".watch").href = buildUrl(film);
+        renderAbilityPanel([],null,"ЗАГРУЗКА СПОСОБНОСТЕЙ…");
+        loadBuildPanel(film);
+        const isCurrent=()=>detailOpen&&detail.dataset.hero===film.id;
+        loadAbilityAssets().then(byHero=>{
+          if (!isCurrent()) return;
+          const abilities=byHero.get(film.gameId)||[];
+          if (!abilities.length) {
+            renderAbilityPanel([],null,"СПОСОБНОСТИ НЕДОСТУПНЫ");
+            return;
+          }
+          renderAbilityPanel(abilities,null,"ЗАГРУЗКА ПОРЯДКА ПРОКАЧКИ…");
+          loadAbilityOrder(film.gameId).then(order=>{
+            if (isCurrent()) renderAbilityPanel(abilities,order);
+          }).catch(()=>{
+            if (isCurrent()) renderAbilityPanel(abilities,null,"ПОРЯДОК ПРОКАЧКИ НЕДОСТУПЕН");
+          });
+        }).catch(()=>{
+          if (isCurrent()) renderAbilityPanel([],null,"ДАННЫЕ СПОСОБНОСТЕЙ НЕДОСТУПНЫ");
+        });
+        loadHeroMeta().then(meta=>{
+          heroMeta = meta;
+          const {stats,heroInfo,totalMatches} = meta;
+          for (const hero of films) {
+            const info=heroInfo.get(hero.gameId);
+            if (info) {
+              hero.role=info.role;
+              hero.nameRu=info.name;
+            }
+            const row=stats.get(hero.gameId);
+            if (!row?.matches) continue;
+            hero.win=Math.round(row.wins/row.matches*100);
+            hero.pick=row.matches/(totalMatches/12)*100;
+            hero.matches=row.matches>=1000?`${(row.matches/1000).toFixed(1)}k`:String(row.matches);
+          }
+          const index=mod(Math.round(s),count);
+          setCaption(films[index],1,true);
+          updateTimeline(0);
+          scheduleFrame();
+          if (!detailOpen || detail.dataset.hero!==film.id) return;
+          const info=heroInfo.get(film.gameId);
+          $(".detail-subtitle").textContent = `ПОЗИЦИЯ: ${info?.role||"НЕ УКАЗАНА"}${info?.name?` / ${info.name}`:""}`;
+          $(".detail-synopsis").textContent = plainText(info?.lore)||"Описание персонажа на сайте недоступно.";
+          const labels=info?.tags?.length?`ТЕГИ: ${info.tags.join(" · ")} · `:"";
+          $(".detail-credit").textContent = `${labels}${info?.complexity?`СЛОЖНОСТЬ ${info.complexity}/4 · `:""}${film.model?"3D MODEL":"3D MODEL NOT AVAILABLE"}`;
+          fillRankFilter(meta.rankData);
+          renderRankChart(film,meta.rankData);
+          renderWinrate(film);
+        }).catch(()=>{
+          if (!detailOpen || detail.dataset.hero!==film.id) return;
+          $(".detail-subtitle").textContent = `ПОЗИЦИЯ: НЕ УКАЗАНА / ${film.tagline}`;
+          $(".rank-chart-status").textContent = "СТАТИСТИКА ВРЕМЕННО НЕДОСТУПНА";
+          $(".detail-meta").textContent = film.win==null
+            ? "СТАТИСТИКА ВРЕМЕННО НЕДОСТУПНА"
+            : `ВИНРЕЙТ ${film.win}% · ПИКРЕЙТ ${film.pick}% · ${film.matches} МАТЧЕЙ`;
+        });
+      }
+      function coverRect() {
+        const node = activeTape();
+        if (!node) return {top:innerHeight/2,left:W/2,right:W/2,bottom:innerHeight/2};
+        const r = node.cover.getBoundingClientRect();
+        return r.width && r.height ? r : {top:innerHeight/2,left:W/2,right:W/2,bottom:innerHeight/2};
+      }
+      function insetForRect(r) {
+        return `inset(${r.top}px ${Math.max(0,W-r.right)}px ${Math.max(0,innerHeight-r.bottom)}px ${r.left}px round 3px)`;
+      }
+      async function openDetail() {
+        if (detailOpen) return;
+        T = Math.round(T); s = T; sVel = 0; bgLag = s;
+        render(0);
+        const film = films[mod(T,count)];
+        setDetailFilm(film);
+        detail.style.display = "block";
+        detail.setAttribute("aria-hidden","false");
+        detail.scrollTop = 0;
+        const rect = coverRect();
+        detail.style.clipPath = insetForRect(rect);
+        detailOpen = true;
+        document.body.classList.add("detail-open");
+        const duration = reduced.matches ? 1 : 1050;
+        setModel(film, duration + 100);
+        $("#model-frame").append(modelSlot);
+        const sheetAnimation = detail.animate(
+          [{clipPath:insetForRect(rect)},{clipPath:"inset(0px 0px 0px 0px round 0px)"}],
+          {duration,easing:"cubic-bezier(.76,0,.18,1)",fill:"forwards"}
+        );
+        animations = [sheetAnimation];
+        const lines = $$(".detail-line > span",detail);
+        lines.forEach((line,i) => {
+          const a = line.animate([{transform:"translateY(110%)"},{transform:"translateY(0)"}],
+            {duration:reduced.matches?1:900,delay:reduced.matches?0:620+i*75,easing:"cubic-bezier(.2,.8,.2,1)",fill:"backwards"});
+          animations.push(a);
+        });
+        if (!reduced.matches) animations.push($("#model-frame").animate(
+          [{opacity:0,transform:"translateY(28px) scale(.95)"},{opacity:1,transform:"translateY(0) scale(1)"}],
+          {duration:700,delay:420,easing:"cubic-bezier(.2,.8,.2,1)",fill:"backwards"}
+        ));
+        await sheetAnimation.finished.catch(()=>{});
+      }
+      async function closeDetail() {
+        if (!detailOpen) return;
+        cancelPosterJob();
+        document.body.classList.remove("detail-open");
+        const rect = coverRect(), from = getComputedStyle(detail).clipPath;
+        for (const a of animations) if (a !== animations[0]) a.cancel();
+        const closing = detail.animate(
+          [{clipPath:from},{clipPath:insetForRect(rect)}],
+          {duration:reduced.matches?1:850,easing:"cubic-bezier(.76,0,.18,1)",fill:"forwards"}
+        );
+        await closing.finished.catch(()=>{});
+        animations.forEach(a=>a.cancel());
+        closing.cancel();
+        detail.style.display = "none";
+        detail.style.clipPath = "inset(0 round 0)";
+        detail.setAttribute("aria-hidden","true");
+        detailOpen = false;
+        const tape = activeTape();
+        tape?.cover.append(modelSlot);
+        modelViewer.style.pointerEvents = "none";
+        modelViewer.removeAttribute("camera-controls");
+        modelTape = tape?.v ?? -1;
+        animations = [];
+        $$(".detail-line > span",detail).forEach(line => { line.style.transform="translateY(0)"; });
+        scheduleModelFreeze();
+        scheduleFrame();
+      }
+      function clickTimeline(event) {
+        const rect = timeline.getBoundingClientRect();
+        const ratio = clamp((event.clientX-rect.left)/rect.width,0,1);
+        const year = 40+ratio*20;
+        const filmIndex = films.reduce((best,f,i) => Math.abs((f.win??50)-year)<Math.abs((films[best].win??50)-year)?i:best,0);
+        const current = Math.round(T), currentFilm = mod(current,count);
+        let diff = mod(filmIndex-currentFilm,count);
+        if (diff>count/2) diff-=count;
+        prefetchModel(films[filmIndex]);
+        T = current+diff;
+        scheduleFrame();
+      }
+
+      makeTapes();
+      makeModelSlot();
+      buildTimeline();
+      setGeometry();
+      setCaption(films[0],1,true);
+      active = 0;
+
+      $(".prev").addEventListener("click",()=>goStep(-1));
+      $(".next").addEventListener("click",()=>goStep(1));
+      $(".brand").addEventListener("click",e=>{
+        e.preventDefault();
+        T=Math.round(T)-mod(Math.round(T),count);
+        scheduleFrame();
+      });
+      $$(".nav-link").forEach((link,i)=>link.addEventListener("click",e=>{
+        e.preventDefault();
+        if (i===0) { T=Math.round(T)-mod(Math.round(T),count); scheduleFrame(); }
+        else if (i===1) openDetail();
+        else openStatistics();
+      }));
+      $(".burger").addEventListener("click",openDetail);
+      viewBuild.addEventListener("click",e=>{
+        const tape=tapeAtPoint(e.clientX,e.clientY)||(hoverV>=0?tapeNodes[hoverV]:activeTape());
+        if (!tape) return;
+        const offset=mod(tape.v-T+halfRing,ring)-halfRing;
+        T=Math.round(T+offset);
+        openDetail();
+      });
+      $(".detail-close").addEventListener("click",closeDetail);
+      $(".stats-close").addEventListener("click",closeStatistics);
+      $(".rank-filter").addEventListener("change",e=>{
+        selectedTier = e.target.value==="" ? null : +e.target.value;
+        const film = films.find(f=>f.id===detail.dataset.hero);
+        if (film && heroMeta) renderWinrate(film);
+      });
+      $("#timeline-hit").addEventListener("click",clickTimeline);
+      timeline.addEventListener("click",clickTimeline);
+      timeline.addEventListener("keydown",e=>{
+        if (!["ArrowLeft","ArrowRight","Home","End"].includes(e.key)) return;
+        e.preventDefault(); e.stopPropagation();
+        if (e.key==="ArrowLeft") goStep(-1);
+        if (e.key==="ArrowRight") goStep(1);
+        if (e.key==="Home") T=Math.round(T)-mod(Math.round(T),count);
+        if (e.key==="End") T=Math.round(T)+(count-1-mod(Math.round(T),count));
+        if (e.key==="Home"||e.key==="End") scheduleFrame();
+      });
+
+      shelf.addEventListener("click",e=>{
+        if (performance.now()<suppressClickUntil) return;
+        const tape=e.target.closest(".tape")||tapeAtPoint(e.clientX,e.clientY)?.el;
+        if (!tape) return;
+        const v=Number(tape.dataset.v);
+        prefetchModel(films[v%count]);
+        const r=mod(v-T+halfRing,ring)-halfRing;
+        if (Math.abs(r)<.5) openDetail();
+        else { T=Math.round(T+r); scheduleFrame(); }
+      });
+      shelf.addEventListener("pointerdown",e=>{
+        if (e.button!==undefined && e.button!==0) return;
+        dragging=true; dragged=false; dragX=e.clientX; dragT=T;
+        dragVX=0; dragSampleX=e.clientX; dragSampleAt=performance.now();
+        shelf.setPointerCapture?.(e.pointerId);
+        scheduleFrame();
+      });
+      shelf.addEventListener("pointermove",e=>{
+        if (!dragging) return;
+        const dx=e.clientX-dragX, now=performance.now(), sampleDt=now-dragSampleAt;
+        if (sampleDt>12) {
+          dragVX += ((e.clientX-dragSampleX)/sampleDt - dragVX)*.65;
+          dragSampleX=e.clientX; dragSampleAt=now;
+        }
+        if (Math.abs(dx)>5) dragged=true;
+        if (dragged) T=dragT-dx/(ws+gap);
+        scheduleFrame();
+      });
+      shelf.addEventListener("pointerup",e=>{
+        if (!dragging) return;
+        dragging=false;
+        if (dragged) {
+          const idle=Math.max(0,performance.now()-dragSampleAt);
+          const vx=dragVX*Math.exp(-idle/90);
+          const cardsPerMs=-vx/(ws+gap);
+          const kick=Math.abs(cardsPerMs)>.0012 ? Math.sign(cardsPerMs)*.55 : 0;
+          T=Math.round(T+kick);
+          prefetchModel(films[mod(Math.round(T),count)]);
+          suppressClickUntil=performance.now()+350;
+        }
+        shelf.releasePointerCapture?.(e.pointerId);
+        scheduleFrame();
+      });
+      shelf.addEventListener("pointercancel",()=>{
+        dragging=false;
+        dragVX=0;
+        if (dragged) T=Math.round(T);
+        scheduleFrame();
+      });
+      window.addEventListener("pointerdown",()=>{ lastInputAt=performance.now(); },{capture:true,passive:true});
+      window.addEventListener("pointermove",e=>{ pointerX=e.clientX; pointerY=e.clientY; hasPointer=true; pointerDirty=true; lastInputAt=performance.now(); scheduleFrame(); });
+      window.addEventListener("wheel",e=>{
+        lastInputAt=performance.now();
+        if (detailOpen) return;
+        const raw=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;
+        const delta=clamp(raw,-150,150);
+        T+=delta/(ws+gap)*.5;
+        scheduleFrame();
+        clearTimeout(wheelTimer);
+        wheelTimer=setTimeout(()=>{ T=Math.round(T); scheduleFrame(); },160);
+      },{passive:true});
+      window.addEventListener("keydown",e=>{
+        lastInputAt=performance.now();
+        if (statsOpen) { if (e.key==="Escape") closeStatistics(); return; }
+        if (e.key==="Escape" && detailOpen) { closeDetail(); return; }
+        if (detailOpen) return;
+        if (e.key==="ArrowLeft" || e.key==="ArrowRight") {
+          e.preventDefault();
+          const now=performance.now();
+          if (e.repeat && now-lastKeyAt<150) return;
+          lastKeyAt=now;
+          goStep(e.key==="ArrowLeft" ? -1 : 1);
+        }
+        if (e.key==="Enter") openDetail();
+      });
+      detail.addEventListener("scroll",()=>{ lastInputAt=performance.now(); },{passive:true});
+      window.addEventListener("resize",setGeometry);
+
+      const warmAssets=()=>{
+        modelViewerModule ||= import("./vendor/model-viewer.min.js").catch(()=>{});
+        prefetchModel(films[mod(Math.round(s),count)]);
+      };
+      if (window.requestIdleCallback) requestIdleCallback(warmAssets,{timeout:2500});
+      else setTimeout(warmAssets,1500);
+
+      scheduleFrame();
+    })();
+  </script>
+
+
+</body></html>
